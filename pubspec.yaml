@@ -1,0 +1,27 @@
+name: youmate
+description: YouMate dating, discovery and date-planning app.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_bloc:
+  equatable:
+  bloc:
+  dio:
+  geolocator:
+  google_maps_flutter:
+  url_launcher:
+  intl:
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
