@@ -12,25 +12,86 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('My profile')),
-        body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 26), children: [
-          Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)), child: Row(children: [const AvatarBadge(initial: 'Y', size: 68), const SizedBox(width: 14), const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Your name, 27', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)), SizedBox(height: 4), Text('Your city · Verified', style: TextStyle(color: YouMateColors.muted, fontSize: 12)), SizedBox(height: 7), Text('Profile 80% complete', style: TextStyle(color: YouMateColors.green, fontWeight: FontWeight.w700, fontSize: 11))])), IconButton(onPressed: () => _open(context, const EditProfilePage()), icon: const Icon(Icons.edit_outlined, color: YouMateColors.primary))])),
-          const SizedBox(height: 12),
-          Row(children: [Expanded(child: OutlinedButton(onPressed: () => _open(context, const ProfilePreviewPage()), child: const Text('Preview'))), const SizedBox(width: 10), Expanded(child: ElevatedButton(onPressed: () => _open(context, const EditProfilePage()), child: const Text('Edit profile')))]),
-          const SizedBox(height: 16),
-          _menuItem(context, Icons.bookmark_border_rounded, 'Saved places', 'Your date-friendly spots', () => _notReady(context, 'Saved places')),
-          _menuItem(context, Icons.card_giftcard_rounded, 'Saved gifts', 'Gifts you bookmarked', () => _notReady(context, 'Saved gifts')),
-          _menuItem(context, Icons.event_available_rounded, 'Date plans', 'Upcoming and previous plans', () => _notReady(context, 'Date plans')),
-          _menuItem(context, Icons.tune_rounded, 'Discovery preferences', 'Distance, age and who you see', () => _open(context, const PreferencesPage())),
-          _menuItem(context, Icons.shield_outlined, 'Safety centre', 'Privacy, blocking and reporting', () => _open(context, const SafetyCenterPage())),
-          const SizedBox(height: 10),
-          Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: YouMateColors.navy, borderRadius: BorderRadius.circular(19)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('YouMate Plus', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)), SizedBox(height: 5), Text('Optional membership · Undo a pass and unlock extra filters.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.35))])),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(onPressed: () => _open(context, const WelcomePage()), icon: const Icon(Icons.logout_rounded), label: const Text('Sign out')),
-          const SizedBox(height: 12),
-          const Text('Location is only used when you open Places. Members see distance ranges, never your exact location.', textAlign: TextAlign.center, style: TextStyle(color: YouMateColors.muted, fontSize: 11, height: 1.4)),
-        ]),
-      );
+    appBar: AppBar(title: const Text('My profile')),
+    body: BlocBuilder<ProfileBloc, ProfileState>(
+      builder: (context, state) {
+        final profile = state.profile;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 26),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(17),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+              child: Row(children: [
+                AvatarBadge(
+                  initial: profile.name.isEmpty ? 'Y' : profile.name.substring(0, 1).toUpperCase(),
+                  size: 68,
+                ),
+                const SizedBox(width: 14),
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${profile.name}, 27', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                    const SizedBox(height: 4),
+                    Text('${profile.jobTitle} · Verified', style: const TextStyle(color: YouMateColors.muted, fontSize: 12)),
+                    const SizedBox(height: 7),
+                    const Text('Profile 80% complete', style: TextStyle(color: YouMateColors.green, fontWeight: FontWeight.w700, fontSize: 11)),
+                  ],
+                )),
+                IconButton(
+                  onPressed: () => _open(context, const EditProfilePage()),
+                  icon: const Icon(Icons.edit_outlined, color: YouMateColors.primary),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: OutlinedButton(
+                onPressed: () => _open(context, const ProfilePreviewPage()),
+                child: const Text('Preview'),
+              )),
+              const SizedBox(width: 10),
+              Expanded(child: ElevatedButton(
+                onPressed: () => _open(context, const EditProfilePage()),
+                child: const Text('Edit profile'),
+              )),
+            ]),
+            const SizedBox(height: 16),
+            _menuItem(context, Icons.bookmark_border_rounded, 'Saved places', 'Your date-friendly spots', () => _notReady(context, 'Saved places')),
+            _menuItem(context, Icons.card_giftcard_rounded, 'Saved gifts', 'Gifts you bookmarked', () => _notReady(context, 'Saved gifts')),
+            _menuItem(context, Icons.event_available_rounded, 'Date plans', 'Upcoming and previous plans', () => _notReady(context, 'Date plans')),
+            _menuItem(context, Icons.tune_rounded, 'Discovery preferences', 'Distance, age and who you see', () => _open(context, const PreferencesPage())),
+            _menuItem(context, Icons.shield_outlined, 'Safety centre', 'Privacy, blocking and reporting', () => _open(context, const SafetyCenterPage())),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: YouMateColors.navy, borderRadius: BorderRadius.circular(19)),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('YouMate Plus', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                  SizedBox(height: 5),
+                  Text('Optional membership · Undo a pass and unlock extra filters.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.35)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () => _open(context, const WelcomePage()),
+              icon: const Icon(Icons.logout_rounded),
+              label: const Text('Sign out'),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Location is only used when you open Places. Members see distance ranges, never your exact location.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: YouMateColors.muted, fontSize: 11, height: 1.4),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 
   Widget _menuItem(BuildContext context, IconData icon, String title, String subtitle, VoidCallback onTap) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
@@ -58,10 +119,19 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  final _name = TextEditingController(text: 'Your name');
-  final _about = TextEditingController(text: 'Coffee person, open-mic regular, always up for a new café.');
-  final _job = TextEditingController(text: 'Designer');
-  final _interests = ['Coffee', 'Live music', 'Books', 'Outdoors'];
+  final _name = TextEditingController();
+  final _about = TextEditingController();
+  final _job = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = context.read<ProfileBloc>().state.profile;
+    _name.text = profile.name;
+    _about.text = profile.about;
+    _job.text = profile.jobTitle;
+  }
+
   @override
   void dispose() { _name.dispose(); _about.dispose(); _job.dispose(); super.dispose(); }
 
@@ -93,7 +163,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _field('Name', _name), _field('Job title', _job), _field('About me', _about, maxLines: 4),
     const SizedBox(height: 7),
     const Text('Interests', style: TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 9),
-    Wrap(spacing: 7, runSpacing: 7, children: _interests.map((e) => Chip(label: Text(e), backgroundColor: YouMateColors.blush, side: BorderSide.none, labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11))).toList()),
+    BlocBuilder<ProfileBloc, ProfileState>(
+      buildWhen: (previous, current) => previous.profile.interests != current.profile.interests,
+      builder: (context, state) => Wrap(
+        spacing: 7,
+        runSpacing: 7,
+        children: state.profile.interests.map((interest) => Chip(
+          label: Text(interest),
+          backgroundColor: YouMateColors.blush,
+          side: BorderSide.none,
+          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+        )).toList(),
+      ),
+    ),
     const SizedBox(height: 20),
     const Text('Looking for', style: TextStyle(fontWeight: FontWeight.w800)),
     const SizedBox(height: 8),
@@ -263,6 +345,37 @@ class SafetyCenterPage extends StatelessWidget {
 
 class ProfilePreviewPage extends StatelessWidget {
   const ProfilePreviewPage({super.key});
+
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Profile preview')), body: ListView(padding: const EdgeInsets.all(20), children: [const AvatarBadge(initial: 'Y', size: 112), const SizedBox(height: 14), const Text('Your name, 27', textAlign: TextAlign.center, style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)), const SizedBox(height: 5), const Text('Designer · Verified', textAlign: TextAlign.center, style: TextStyle(color: YouMateColors.muted)), const SizedBox(height: 18), const Text('About', style: TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 6), const Text('Coffee person, open-mic regular, always up for a new café.'), const SizedBox(height: 18), const Text('Interests', style: TextStyle(fontWeight: FontWeight.w800)), const Wrap(spacing: 7, children: [Chip(label: Text('Coffee')), Chip(label: Text('Live music')), Chip(label: Text('Books')), Chip(label: Text('Outdoors'))]) ]));
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Profile preview')),
+    body: BlocBuilder<ProfileBloc, ProfileState>(
+      builder: (context, state) {
+        final profile = state.profile;
+        return ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            AvatarBadge(
+              initial: profile.name.isEmpty ? 'Y' : profile.name.substring(0, 1).toUpperCase(),
+              size: 112,
+            ),
+            const SizedBox(height: 14),
+            Text('${profile.name}, 27', textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 5),
+            Text('${profile.jobTitle} · Verified', textAlign: TextAlign.center, style: const TextStyle(color: YouMateColors.muted)),
+            const SizedBox(height: 18),
+            const Text('About', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(profile.about),
+            const SizedBox(height: 18),
+            const Text('Interests', style: TextStyle(fontWeight: FontWeight.w800)),
+            Wrap(
+              spacing: 7,
+              children: profile.interests.map((interest) => Chip(label: Text(interest))).toList(),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

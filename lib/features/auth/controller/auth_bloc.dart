@@ -12,6 +12,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         AuthField.email => current.copyWith(email: event.value),
         AuthField.phone => current.copyWith(phone: event.value),
         AuthField.password => current.copyWith(password: event.value),
+        AuthField.loginIdentifier => current.copyWith(loginIdentifier: event.value),
         AuthField.otp => current.copyWith(otp: event.value),
         AuthField.displayName => current.copyWith(displayName: event.value),
         AuthField.city => current.copyWith(city: event.value),

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum AuthField { fullName, email, phone, password, otp, displayName, city }
+enum AuthField { fullName, email, phone, password, loginIdentifier, otp, displayName, city }
 
 sealed class AuthEvent extends Equatable {
   const AuthEvent();

@@ -111,13 +111,19 @@ class LoginPage extends StatelessWidget {
           style: TextStyle(color: YouMateColors.muted),
         ),
         const SizedBox(height: 22),
-        const TextField(
-          decoration: InputDecoration(labelText: 'Phone or email'),
+        TextField(
+          decoration: const InputDecoration(labelText: 'Phone or email'),
+          onChanged: (value) => context.read<AuthBloc>().add(
+            AuthFieldChanged(AuthField.loginIdentifier, value),
+          ),
         ),
         const SizedBox(height: 12),
-        const TextField(
+        TextField(
           obscureText: true,
-          decoration: InputDecoration(labelText: 'Password'),
+          decoration: const InputDecoration(labelText: 'Password'),
+          onChanged: (value) => context.read<AuthBloc>().add(
+            AuthFieldChanged(AuthField.password, value),
+          ),
         ),
         Align(
           alignment: Alignment.centerRight,
@@ -255,7 +261,7 @@ class OtpPage extends StatelessWidget {
             style: TextStyle(color: YouMateColors.muted),
           ),
           const SizedBox(height: 24),
-          const TextField(
+          TextField(
             keyboardType: TextInputType.number,
             maxLength: 6,
             textAlign: TextAlign.center,
@@ -264,7 +270,10 @@ class OtpPage extends StatelessWidget {
               letterSpacing: 12,
               fontWeight: FontWeight.w800,
             ),
-            decoration: InputDecoration(hintText: '••••••'),
+            decoration: const InputDecoration(hintText: '••••••'),
+            onChanged: (value) => context.read<AuthBloc>().add(
+              AuthFieldChanged(AuthField.otp, value),
+            ),
           ),
           const SizedBox(height: 18),
           ElevatedButton(
