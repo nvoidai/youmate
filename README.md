@@ -1,93 +1,100 @@
 # YouMate Flutter app
 
-A Flutter mobile-app implementation of the uploaded **YouMate – App UI Design** artboards. The app keeps the original design direction: blush/pink background (`#FFF5F8`), rose actions (`#D81B60`), deep-indigo accents (`#1E1B4B`), rounded white cards and a five-item bottom navigation.
+A Flutter dating and date-planning app with discovery, places, ideas, gifts, inbox and profile features.
 
 ## Included screens
 
 - Welcome, login, registration, OTP and profile setup UI
 - Discover: profile cards, interests, pass/like actions, discovery filters and profile entry
-- Places: nearby cafés/restaurants/outdoor/activity places, Google Places text search, open-now filter, distance and rating metadata, list/map switch, place detail and directions handoff
+- Places: nearby cafés/restaurants/outdoor/activity places, Places API text search, open-now filter, distance and rating metadata, list/map switch, place detail and Google Maps handoff
 - Ideas: activity discovery and a date-plan composer with date/time selection
 - Gifts: curated gifts, category filters, gift detail sheet and affiliate disclosure
 - Inbox: matches, messages/date-plan tabs, chat screen, date-plan card, block/report actions
 - Profile: edit/preview profile, discovery preferences and safety centre
 
-The UI uses sample profile, message, activity and gift data so the design can be reviewed without a backend. Those sections are deliberately marked in the UI as needing backend or merchant integration. Google Places is the live external data integration once configured.
+The UI uses sample profile, message, activity and gift data until backend integrations are connected. Google Places is the live external data integration once configured.
 
 ## Tech stack
 
 - Flutter / Dart
-- `flutter_bloc` with Bloc/Cubit state management
-- `dio` for Google Places REST requests
-- `geolocator` for foreground device location
-- `google_maps_flutter` for the map surface and place markers
-- `url_launcher` for handoff to Google Maps directions
+- flutter_bloc using Bloc, Event and State (no Cubit)
+- dio for Google Places API (New) REST requests
+- geolocator for foreground device location
+- google_maps_flutter for the Android map surface and place markers
+- url_launcher for opening Google Maps directions externally
 
-Use Flutter **3.44 or newer** (the selected current package releases have recent Dart/Flutter SDK requirements).
-
-## Create native platform folders
-
-This source bundle contains the Flutter app source and configuration, but does not include generated Android/iOS runner projects. From this directory, generate the native Android/iOS runners and fetch packages:
-
-```bash
-./tool/bootstrap_platforms.sh
-```
-
-The generated Android runner uses Kotlin DSL (`build.gradle.kts`). Then apply the platform settings below and see `docs/GOOGLE_MAPS_SETUP.md`. When the Flutter SDK is installed, validate the project with `flutter analyze` and `flutter test` before running it on a device.
-
-## Run the app
-
-```bash
-flutter run \
-  --dart-define=GOOGLE_PLACES_API_KEY=YOUR_PLACES_REST_KEY \
-  --dart-define=GOOGLE_ROUTES_API_KEY=YOUR_ROUTES_REST_KEY \
-  --dart-define=GOOGLE_MAPS_SDK_CONFIGURED=true
-```
-
-`GOOGLE_MAPS_SDK_CONFIGURED=true` only tells the app that the native Maps SDK key has been configured. It does not add a native key by itself. Until the native key is installed, the Places screen displays a map-setup panel while the nearby Places REST list can still work.
-
-To run the UI without a Places key, omit the `GOOGLE_PLACES_API_KEY` define. The Places tab will show a configuration message rather than making a request.
+Use Flutter 3.44 or newer (the selected package releases require a recent Flutter/Dart SDK).
 
 ## Google Cloud setup
 
-Enable billing and enable these APIs in one Google Cloud project:
+Create a Google Cloud project, enable billing, and enable only these APIs:
 
 1. **Places API (New)** – nearby and text search.
-2. **Routes API** – selected-venue driving distance and traffic-aware ETA.
-3. **Maps SDK for Android** – Android map tiles.
-4. **Maps SDK for iOS** – iOS map tiles.
+2. **Maps SDK for Android** – map tiles, markers and the user's map location.
 
-Create separate platform-restricted Maps SDK keys for Android and iOS. Configure the Places REST key separately. See `docs/GOOGLE_MAPS_SETUP.md` for permissions, Kotlin DSL and iOS instructions.
+Create two separate API keys:
 
-### Important production key-security note
+- **Places REST key**: restrict this key to Places API (New). The app supplies it to the Places REST request using --dart-define.
+- **Android Maps SDK key**: restrict this key to Maps SDK for Android and to the Android application identity. The current Android application ID is com.example.youmate; use the SHA-1 signing certificate fingerprint for your build.
 
-The current Places and Routes REST data sources call Google directly from Flutter to make local development straightforward. A key embedded in a mobile binary can be extracted, even when passed through `--dart-define`. Restrict development keys by API and usage, set quota/budget alerts, and **move Places REST requests behind your own authenticated backend before public production launch**. The mobile app should call your backend; the backend should hold the server-side Places/Routes keys. Never commit real keys to this repository.
+Do not use a Maps SDK-restricted Android key for the Places REST request. Keep the two keys separate so each key can have the correct API restrictions.
 
-## Google Places API fields and cost control
+### Android native Maps SDK key
 
-The REST client uses `POST https://places.googleapis.com/v1/places:searchNearby` and `POST https://places.googleapis.com/v1/places:searchText`. It explicitly requests only:
+The Android runner reads MAPS_API_KEY from android/local.properties (or from the MAPS_API_KEY environment variable in CI). Append the following line to your existing android/local.properties file, without removing the Flutter SDK properties already present:
 
-- Place ID, display name and formatted address
-- Coordinates
-- Rating and user-rating count
-- Regular opening hours / open-now flag
-- Price level and primary type
-- Website and Google Maps URI
+~~~properties
+MAPS_API_KEY=YOUR_ANDROID_MAPS_SDK_KEY
+~~~
 
-The field mask is intentional. Google requires a field mask for Nearby Search (New), and requested fields affect which SKU is billed. Photos and review text are not requested in this initial build. See the official API reference linked below.
+The root .gitignore already excludes android/local.properties. Never commit this file or the actual key. The Android manifest uses a Gradle manifest placeholder, so the key is not written into the committed manifest source.
+
+### Run the app
+
+After adding the native key, run:
+
+~~~bash
+flutter run \
+  --dart-define=GOOGLE_PLACES_API_KEY=YOUR_PLACES_REST_KEY \
+  --dart-define=GOOGLE_MAPS_SDK_CONFIGURED=true
+~~~
+
+The Places key is passed at compile time to Dart. The Maps SDK key is read separately by Gradle from android/local.properties. GOOGLE_MAPS_SDK_CONFIGURED=true only enables the in-app map UI; it does not supply the native key.
+
+If you are running without the native map configured yet, omit GOOGLE_MAPS_SDK_CONFIGURED=true; nearby Places list searches can still work, and the map setup panel remains visible.
+
+To run the UI without Places access, omit GOOGLE_PLACES_API_KEY. Places search will display a configuration/API error rather than making a successful Google request.
+
+### Key security
+
+A key passed through --dart-define is embedded in the mobile application and can be extracted from the built app. Restrict it to Places API (New), set quotas and billing alerts, and do not commit it to Git. For a public production release, proxy Places REST requests through your own backend and keep the server-side key there.
+
+The Maps SDK key is also present in the installed app. Restrict it to Maps SDK for Android and the app's package name plus signing-certificate SHA-1. Use separate development and production keys where practical.
+
+## Places API fields and cost control
+
+The REST client uses:
+
+- POST https://places.googleapis.com/v1/places:searchNearby
+- POST https://places.googleapis.com/v1/places:searchText
+
+It requests a defined field mask for place ID, display name, formatted address, coordinates, rating, user-rating count, regular opening hours, price level, primary type, website and Google Maps URL. The field mask is intentional: Google requires a field mask for Nearby Search (New), and requested fields affect billing. Photos and review text are not requested in this initial build.
+
+## Directions and location sharing
+
+YouMate does not call Routes API or calculate driving routes itself. The venue detail screen opens the selected place in Google Maps using an external directions URL. Future person-to-person live location sharing can use the in-app Maps SDK map and your own real-time location-sharing service; it does not require Routes API.
 
 ## Current integration boundary
 
-Implemented and ready to connect:
+Implemented:
 
 - Foreground location permission and current position retrieval
 - Nearby café/restaurant/park/activity search
 - Text search biased around the current location
 - Place list, category chips, open-now client filter and map markers
-- Selected-venue driving ETA/distance via Routes API
-- External directions handoff
+- Place details and external Google Maps directions handoff
 
-Still requires your own backend/provider configuration:
+Still requires backend/provider integration:
 
 - Real user authentication and OTP delivery
 - User profiles/photos, preferences persistence and profile verification
@@ -97,35 +104,33 @@ Still requires your own backend/provider configuration:
 - Gift product catalogue, merchant inventory and affiliate destination URLs
 - Partner dashboard and venue payouts
 - Remote notifications, analytics and admin moderation
+- Secure live-location sharing between users
 
-The `Partner dashboard (web)` artboard is a web view concept and is not included in the Flutter mobile app.
+## Project structure
 
-## Structure
+Each feature follows the same MVC-style folder layout, with Bloc/Event/State in the controller layer:
 
-```text
+~~~text
 lib/
-  app/                         app shell and bottom-tab state
+  app/
   core/
-    config/                    runtime configuration
-    location/                  permission and GPS service
-    theme/                     YouMate design tokens and Material theme
-    widgets/                   shared UI components
+    config/
+    location/
+    theme/
+    widgets/
   features/
-    auth/presentation/         welcome/login/register/OTP/profile setup
-    discover/presentation/     discovery Cubit and profile cards
-    places/
-      domain/                  place entity and repository contract
-      data/                    Google Places REST data source/model/repository
-      presentation/            PlacesBloc, list/map and venue detail
-    ideas/presentation/        date ideas and plan composer
-    gifts/presentation/        gift catalogue and affiliate UI
-    inbox/presentation/        inbox Cubit, messages and date-plan cards
-    profile/presentation/      profile, preferences and safety centre
-```
+    auth/{controller,model,view}/
+    discover/{controller,model,view}/
+    gifts/{controller,model,view}/
+    ideas/{controller,model,view}/
+    inbox/{controller,model,view}/
+    places/{controller,model,view}/
+    profile/{controller,model,view}/
+~~~
 
 ## References
 
-- Google Places Nearby Search (New): https://developers.google.com/maps/documentation/places/web-service/nearby-search
-- Google Routes API Compute Routes: https://developers.google.com/maps/documentation/routes/compute_route_directions
+- Google Places API (New): https://developers.google.com/maps/documentation/places/web-service
+- Google Maps SDK for Android: https://developers.google.com/maps/documentation/android-sdk
 - Google Maps for Flutter setup: https://developers.google.com/maps/flutter-package/config
 - Flutter BLoC: https://pub.dev/packages/flutter_bloc
