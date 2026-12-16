@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'app/app_shell.dart';
@@ -18,7 +17,7 @@ import 'features/profile/controller/profile_bloc.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final placesRepository = PlaceRepositoryImpl(
-    GooglePlacesRemoteDataSource(dio: Dio()),
+    GooglePlacesRemoteDataSource(),
   );
   runApp(YouMateApp(placesRepository: placesRepository));
 }
