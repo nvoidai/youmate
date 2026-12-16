@@ -20,20 +20,26 @@ void main() {
 
 class YouMateApp extends StatelessWidget {
   const YouMateApp({super.key, required this.placesRepository});
+
   final PlaceRepositoryImpl placesRepository;
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
-        providers: [
-          BlocProvider(create: (_) => AppNavigationCubit()),
-          BlocProvider(create: (_) => DiscoverCubit()),
-          BlocProvider(create: (_) => PlacesBloc(repository: placesRepository, locationService: LocationService())),
-        ],
-        child: MaterialApp(
-          title: 'YouMate',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          home: const AppShell(),
+    providers: [
+      BlocProvider(create: (_) => AppNavigationCubit()),
+      BlocProvider(create: (_) => DiscoverCubit()),
+      BlocProvider(
+        create: (_) => PlacesBloc(
+          repository: placesRepository,
+          locationService: LocationService(),
         ),
-      );
+      ),
+    ],
+    child: MaterialApp(
+      title: 'YouMate',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      home: const AppShell(),
+    ),
+  );
 }
