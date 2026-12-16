@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
 
 sealed class IdeasEvent extends Equatable {
   const IdeasEvent();
@@ -25,6 +26,13 @@ class DatePlanDateChanged extends IdeasEvent {
   final DateTime date;
   @override
   List<Object?> get props => [date];
+}
+
+class DatePlanTimeChanged extends IdeasEvent {
+  const DatePlanTimeChanged(this.time);
+  final TimeOfDay time;
+  @override
+  List<Object?> get props => [time];
 }
 
 class DatePlanCreated extends IdeasEvent {

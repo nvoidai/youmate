@@ -70,43 +70,79 @@ class IdeasPage extends StatelessWidget {
   );
 
   Future<void> _openPlanSheet(BuildContext context, {String activity = 'Choose an activity'}) async {
-    context.read<IdeasBloc>().add(DatePlanActivitySelected(activity));
-
     final hostContext = context;
-    DateTime selectedDate = DateTime.now().add(const Duration(days: 2));
-    TimeOfDay selectedTime = const TimeOfDay(hour: 17, minute: 0);
+    final defaultDate = DateTime.now().add(const Duration(days: 2));
+    context.read<IdeasBloc>().add(DatePlanActivitySelected(activity));
+    context.read<IdeasBloc>().add(DatePlanDateChanged(defaultDate));
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: YouMateColors.background,
-      builder: (sheetContext) => StatefulBuilder(builder: (context, setState) => Padding(
-        padding: EdgeInsets.fromLTRB(22, 8, 22, MediaQuery.of(context).viewInsets.bottom + 26),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Plan a date', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          const Text('Share an idea with a match. The other person must confirm.', style: TextStyle(color: YouMateColors.muted, fontSize: 12)),
-          const SizedBox(height: 18),
-          _sheetOption(Icons.place_rounded, 'Venue', 'Choose a café or restaurant in Places'),
-          const SizedBox(height: 9),
-          _sheetOption(Icons.auto_awesome_rounded, 'Activity', activity),
-          const SizedBox(height: 9),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.calendar_today_rounded, color: YouMateColors.primary), title: const Text('Date'), subtitle: Text('${selectedDate.day}/${selectedDate.month}/${selectedDate.year}'), trailing: const Icon(Icons.chevron_right), onTap: () async {
-            final date = await showDatePicker(context: context, initialDate: selectedDate, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)));
-            if (date != null) { setState(() => selectedDate = date); hostContext.read<IdeasBloc>().add(DatePlanDateChanged(date)); }
-          }),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.schedule_rounded, color: YouMateColors.primary), title: const Text('Time'), subtitle: Text(selectedTime.format(context)), trailing: const Icon(Icons.chevron_right), onTap: () async {
-            final time = await showTimePicker(context: context, initialTime: selectedTime);
-            if (time != null) setState(() => selectedTime = time);
-          }),
-          const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () {
-            Navigator.pop(sheetContext);
-            hostContext.read<IdeasBloc>().add(const DatePlanCreated());
-            ScaffoldMessenger.of(hostContext).showSnackBar(const SnackBar(content: Text('Date plan draft created. Connect the chat API to share it with a match.')));
-          }, child: const Text('Create date plan'))),
-        ]),
-      )),
+      builder: (sheetContext) => BlocBuilder<IdeasBloc, IdeasState>(
+        builder: (context, state) => Padding(
+          padding: EdgeInsets.fromLTRB(22, 8, 22, MediaQuery.of(context).viewInsets.bottom + 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Plan a date', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 5),
+              const Text('Share an idea with a match. The other person must confirm.', style: TextStyle(color: YouMateColors.muted, fontSize: 12)),
+              const SizedBox(height: 18),
+              _sheetOption(Icons.place_rounded, 'Venue', 'Choose a café or restaurant in Places'),
+              const SizedBox(height: 9),
+              _sheetOption(Icons.auto_awesome_rounded, 'Activity', activity),
+              const SizedBox(height: 9),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_today_rounded, color: YouMateColors.primary),
+                title: const Text('Date'),
+                subtitle: Text('${(state.selectedDate ?? defaultDate).day}/${(state.selectedDate ?? defaultDate).month}/${(state.selectedDate ?? defaultDate).year}'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final date = await showDatePicker(
+                    context: context,
+                    initialDate: state.selectedDate ?? defaultDate,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 365)),
+                  );
+                  if (date != null) context.read<IdeasBloc>().add(DatePlanDateChanged(date));
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.schedule_rounded, color: YouMateColors.primary),
+                title: const Text('Time'),
+                subtitle: Text(state.selectedTime.format(context)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final time = await showTimePicker(
+                    context: context,
+                    initialTime: state.selectedTime,
+                  );
+                  if (time != null) context.read<IdeasBloc>().add(DatePlanTimeChanged(time));
+                },
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    hostContext.read<IdeasBloc>().add(const DatePlanCreated());
+                    ScaffoldMessenger.of(hostContext).showSnackBar(
+                      const SnackBar(content: Text('Date plan draft created. Connect the chat API to share it with a match.')),
+                    );
+                  },
+                  child: const Text('Create date plan'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
