@@ -1,107 +1,106 @@
-# Google Maps + Location setup
+# Google Places API + Android Maps SDK setup
 
-## 1. Enable Google APIs
+YouMate currently needs only two Google Maps Platform APIs:
 
-In Google Cloud Console, select the project, enable billing, and enable:
+1. **Places API (New)** – nearby-place and text search.
+2. **Maps SDK for Android** – map tiles, markers and the user's map location.
 
-- Places API (New)
-- Maps SDK for Android
-- Routes API (driving ETA and road distance)
-- Maps SDK for iOS
+Routes API is not used. Venue directions are handed off to Google Maps, and future live-location sharing will be handled separately.
 
-Create separate Maps SDK keys for Android and iOS. Create a separate Places REST key. Restrict every key to only the APIs and app identities it needs.
+## 1. Google Cloud setup
 
-## 2. Android (Kotlin DSL)
+In Google Cloud Console:
 
-Add the location permissions directly under the root `<manifest>` tag in `android/app/src/main/AndroidManifest.xml`:
+1. Create or select the YouMate project.
+2. Enable billing.
+3. Enable **Places API (New)** and **Maps SDK for Android**.
+4. Create two separate API keys.
 
-```xml
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-```
+### Places REST key
 
-Inside the `<application>` element, add the Maps SDK key metadata:
+- API restriction: **Places API (New)** only.
+- Used by the Dart Places REST client.
+- Supplied at build/run time with --dart-define=GOOGLE_PLACES_API_KEY=....
 
-```xml
+### Android Maps SDK key
+
+- API restriction: **Maps SDK for Android** only.
+- Application restriction: Android apps.
+- Android package/application ID in the current Gradle file: com.example.youmate.
+- Add the SHA-1 fingerprint for the signing certificate used by the build.
+
+To get the local debug signing SHA-1, run:
+
+~~~bash
+cd android
+./gradlew signingReport
+~~~
+
+Use the SHA-1 shown for the debug variant when testing locally. Add the release signing certificate SHA-1 separately before production release.
+
+Keep the keys separate. An Android-application-restricted Maps SDK key is not a replacement for the Places REST key sent in an HTTP request by Dio.
+
+## 2. Add the Android Maps SDK key locally
+
+The Android build reads the native key from android/local.properties. Flutter creates this file and stores local SDK paths there; **append** the key without removing existing properties:
+
+~~~properties
+MAPS_API_KEY=YOUR_ANDROID_MAPS_SDK_KEY
+~~~
+
+The repository's root .gitignore already excludes android/local.properties. Do not commit this file or the key.
+
+The Kotlin Gradle file reads MAPS_API_KEY and supplies it as the MAPS_API_KEY manifest placeholder. The manifest contains only the placeholder:
+
+~~~xml
 <meta-data
     android:name="com.google.android.geo.API_KEY"
     android:value="${MAPS_API_KEY}" />
-```
+~~~
 
-Keep the actual key out of the manifest source. In `android/local.properties`, add a local-only value (do not commit the key):
+You can also provide MAPS_API_KEY as an environment variable for CI builds.
 
-```properties
-mapsApiKey=YOUR_ANDROID_MAPS_SDK_KEY
-```
+## 3. Pass the Places REST key to Flutter
 
-In `android/app/build.gradle.kts`, read that property and expose it as a manifest placeholder. Add this near the top of the file:
+Run from the project root:
 
-```kotlin
-import java.util.Properties
+~~~bash
+flutter run \
+  --dart-define=GOOGLE_PLACES_API_KEY=YOUR_PLACES_REST_KEY \
+  --dart-define=GOOGLE_MAPS_SDK_CONFIGURED=true
+~~~
 
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
-}
-```
+The two settings serve different purposes:
 
-Then inside the existing `android { defaultConfig { ... } }` block:
+- GOOGLE_PLACES_API_KEY supplies the Places API (New) REST key to Dart.
+- GOOGLE_MAPS_SDK_CONFIGURED=true tells the UI that the native Android Maps SDK key has been installed. It does not provide that key to Android; Gradle reads it from android/local.properties.
 
-```kotlin
-manifestPlaceholders["MAPS_API_KEY"] =
-    localProperties.getProperty("mapsApiKey", "")
-```
+When running before the native Maps SDK key is configured, omit GOOGLE_MAPS_SDK_CONFIGURED=true. Places list search can still be tested, while the map setup panel remains visible.
 
-Set the app's `minSdk` to at least **24** for the current Google Maps Flutter package, and retain AndroidX. Do not replace the rest of Flutter's generated Gradle configuration.
+## 4. Location permissions
 
-## 3. iOS
+The Android manifest already declares:
 
-In `ios/Podfile`, set the iOS deployment target to at least 16.0:
+~~~xml
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<uses-permission android:name="android.permission.INTERNET" />
+~~~
 
-```ruby
-platform :ios, '16.0'
-```
+The app requests foreground location when the user opens Places. It does not request background location for this feature.
 
-Add a location usage explanation to `ios/Runner/Info.plist`:
+## 5. Directions and live-location sharing
 
-```xml
-<key>NSLocationWhenInUseUsageDescription</key>
-<string>YouMate uses your location only when you open Places to find nearby cafés and date locations.</string>
-```
+The app does not call Routes API. The selected venue's **Directions in Google Maps** button opens an external Google Maps directions URL. Google Maps handles route calculation and navigation.
 
-Add the Maps SDK key in `ios/Runner/AppDelegate.swift`:
+Person-to-person live-location sharing is a separate feature: it will require explicit user consent and a secure real-time service to send and receive location updates. The in-app Maps SDK can display those locations; Routes API is not required merely to display or share map positions.
 
-```swift
-import GoogleMaps
-```
+## 6. API key safety
 
-Then inside `application(_:didFinishLaunchingWithOptions:)`, before returning:
-
-```swift
-GMSServices.provideAPIKey("YOUR_IOS_MAPS_SDK_KEY")
-```
-
-For production, inject the key from an untracked Xcode configuration file or CI secret instead of committing it in the Swift source.
-
-## 4. Places REST key
-
-Run with the Places API (New) key:
-
-```bash
-flutter run --dart-define=GOOGLE_PLACES_API_KEY=YOUR_PLACES_REST_KEY --dart-define=GOOGLE_ROUTES_API_KEY=YOUR_ROUTES_REST_KEY --dart-define=GOOGLE_MAPS_SDK_CONFIGURED=true
-```
-
-Use a separate key for Places and Routes REST calls if you want independent API restrictions and quotas. Client-side keys are extractable, so a public app should call a small backend endpoint that holds the Places key. Do not use a broad unrestricted key in the app.
-
-## 5. Permission behaviour
-
-The app asks for foreground location only when the user opens Places. A route request is made only when a user opens a venue detail screen. It does not request background location. If permission is denied or GPS is off, the Places screen explains what to do and offers a retry. Exact coordinates are used for the Google nearby search and current-device map dot; the app does not publish or persist them in this starter.
-
-## 6. Current field mask
-
-`GooglePlacesRemoteDataSource` currently requests a defined mask for names, addresses, coordinates, ratings, open-now status, price level, primary type, website and Google Maps URL. Google requires a field mask for Nearby Search (New). The mask is kept explicit instead of using `*`, so the app does not request every available field by default.
-
-
-## 7. Routes API driving estimate
-
-The selected venue detail page requests `POST https://routes.googleapis.com/directions/v2:computeRoutes` with `travelMode=DRIVE` and `routingPreference=TRAFFIC_AWARE`. Its field mask is limited to `routes.duration,routes.distanceMeters`. This estimate is shown for the selected venue only; the app does not call Routes API for every place in the results list. If Routes API is not enabled or the key is not authorized for it, the detail page falls back to the Google Maps directions handoff.
+- Never paste an actual API key into String.fromEnvironment or bool.fromEnvironment.
+- String.fromEnvironment receives the name GOOGLE_PLACES_API_KEY, not the secret value.
+- Restrict the Places key to Places API (New).
+- Restrict the Android key to Maps SDK for Android and the app identity.
+- Set quotas and billing alerts.
+- A key supplied through --dart-define is still extractable from a mobile app. Move production Places REST calls behind your backend before public launch.
+- If a key has already been committed to GitHub, rotate it in Google Cloud Console. Deleting it in a later commit does not erase it from Git history.
