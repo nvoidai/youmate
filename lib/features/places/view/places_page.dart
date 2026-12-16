@@ -149,11 +149,11 @@ class _PlacesPageState extends State<PlacesPage> {
           const SizedBox(height: 12),
           const Text('Map preview is ready to connect', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 7),
-          const Text('Add the native Google Maps SDK key in Android and iOS configuration, then set GOOGLE_MAPS_SDK_CONFIGURED=true.', textAlign: TextAlign.center, style: TextStyle(color: YouMateColors.muted, height: 1.4)),
+          const Text('Add your Android Maps SDK key to android/local.properties, then set GOOGLE_MAPS_SDK_CONFIGURED=true.', textAlign: TextAlign.center, style: TextStyle(color: YouMateColors.muted, height: 1.4)),
           const SizedBox(height: 12),
           Text('${places.length} nearby places loaded from Google Places API', style: const TextStyle(color: YouMateColors.green, fontWeight: FontWeight.w700, fontSize: 12)),
           const SizedBox(height: 14),
-          Expanded(child: ListView.separated(itemCount: places.length, separatorBuilder: (_, __) => const Divider(), itemBuilder: (_, i) => ListTile(dense: true, leading: const Icon(Icons.place, color: YouMateColors.primary), title: Text(places[i].name), subtitle: Text(places[i].address, maxLines: 1, overflow: TextOverflow.ellipsis), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailPage(place: places[i], origin: state.location)))))),
+          Expanded(child: ListView.separated(itemCount: places.length, separatorBuilder: (_, __) => const Divider(), itemBuilder: (_, i) => ListTile(dense: true, leading: const Icon(Icons.place, color: YouMateColors.primary), title: Text(places[i].name), subtitle: Text(places[i].address, maxLines: 1, overflow: TextOverflow.ellipsis), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailPage(place: places[i])))))),
         ]),
       );
     }
@@ -162,7 +162,7 @@ class _PlacesPageState extends State<PlacesPage> {
       markerId: MarkerId(place.id),
       position: LatLng(place.latitude, place.longitude),
       infoWindow: InfoWindow(title: place.name, snippet: place.address),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailPage(place: place, origin: state.location))),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailPage(place: place))),
     )).toSet();
     return ClipRRect(
       borderRadius: BorderRadius.circular(22),
