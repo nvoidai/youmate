@@ -1,21 +1,18 @@
-/// Runtime configuration is passed with --dart-define. Never commit API keys.
+/// Runtime configuration is supplied at build/run time. Never commit API keys.
 class AppConfig {
   AppConfig._();
 
+  /// Places API (New) REST key supplied with --dart-define.
   static const googlePlacesApiKey = String.fromEnvironment(
-    'AIzaSyAHz_C-1ltDxKIW3AUcV9iajv-A3z9DSZE',//
+    'GOOGLE_PLACES_API_KEY',
   );
 
-  static const googleRoutesApiKey = String.fromEnvironment(
-    'GOOGLE_ROUTES_API_KEY',
-  );
-
-  /// Set true only after configuring the native Maps SDK key in Android/iOS.
+  /// Enables the in-app map UI only after the native Android Maps SDK key
+  /// has been added to android/local.properties.
   static const mapsSdkConfigured = bool.fromEnvironment(
-    'AIzaSyAHz_C-1ltDxKIW3AUcV9iajv-A3z9DSZE',
+    'GOOGLE_MAPS_SDK_CONFIGURED',
     defaultValue: false,
   );
 
   static bool get placesConfigured => googlePlacesApiKey.isNotEmpty;
 }
-
