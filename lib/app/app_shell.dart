@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../core/widgets/app_bottom_navigation.dart';
-import '../features/discover/presentation/discover_page.dart';
-import '../features/places/presentation/pages/places_page.dart';
-import '../features/ideas/presentation/ideas_page.dart';
-import '../features/gifts/presentation/gifts_page.dart';
-import '../features/inbox/presentation/inbox_page.dart';
-import 'app_navigation_cubit.dart';
+import 'package:youmate/core/widgets/app_bottom_navigation.dart';
+import 'package:youmate/features/discover/view/discover_page.dart';
+import 'package:youmate/features/places/view/places_page.dart';
+import 'package:youmate/features/ideas/view/ideas_page.dart';
+import 'package:youmate/features/gifts/view/gifts_page.dart';
+import 'package:youmate/features/inbox/view/inbox_page.dart';
+import 'controller/app_navigation_bloc.dart';
+import 'controller/app_navigation_event.dart';
+import 'controller/app_navigation_state.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key});
@@ -20,12 +22,12 @@ class AppShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<AppNavigationCubit, int>(
-        builder: (context, index) => Scaffold(
-          body: IndexedStack(index: index, children: _pages),
+  Widget build(BuildContext context) => BlocBuilder<AppNavigationBloc, AppNavigationState>(
+        builder: (context, state) => Scaffold(
+          body: IndexedStack(index: state.index, children: _pages),
           bottomNavigationBar: AppBottomNavigation(
-            index: index,
-            onSelect: context.read<AppNavigationCubit>().select,
+            index: state.index,
+            onSelect: (index) => context.read<AppNavigationBloc>().add(AppNavigationSelected(index)),
           ),
         ),
       );
