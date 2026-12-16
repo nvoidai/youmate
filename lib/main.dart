@@ -37,10 +37,12 @@ class YouMateApp extends StatelessWidget {
       BlocProvider(create: (_) => GiftsBloc()),
       BlocProvider(create: (_) => IdeasBloc()),
       BlocProvider(create: (_) => InboxBloc()),
-      BlocProvider(create: (_) => PlacesBloc(
-        repository: placesRepository,
-        locationService: LocationService(),
-      )),
+      BlocProvider(
+        create: (_) => PlacesBloc(
+          repository: placesRepository,
+          locationService: LocationService(),
+        ),
+      ),
       BlocProvider(create: (_) => ProfileBloc()),
     ],
     child: MaterialApp(

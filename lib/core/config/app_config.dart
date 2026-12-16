@@ -3,7 +3,7 @@ class AppConfig {
   AppConfig._();
 
   static const googlePlacesApiKey = String.fromEnvironment(
-    'GOOGLE_PLACES_API_KEY',
+    'AIzaSyAHz_C-1ltDxKIW3AUcV9iajv-A3z9DSZE',//
   );
 
   static const googleRoutesApiKey = String.fromEnvironment(
@@ -12,9 +12,10 @@ class AppConfig {
 
   /// Set true only after configuring the native Maps SDK key in Android/iOS.
   static const mapsSdkConfigured = bool.fromEnvironment(
-    'GOOGLE_MAPS_SDK_CONFIGURED',
+    'AIzaSyAHz_C-1ltDxKIW3AUcV9iajv-A3z9DSZE',
     defaultValue: false,
   );
 
   static bool get placesConfigured => googlePlacesApiKey.isNotEmpty;
 }
+

@@ -321,16 +321,16 @@ class SafetyCenterPage extends StatelessWidget {
             subtitle: const Text('Off by default. Your exact location is never displayed publicly.', style: TextStyle(fontSize: 11, color: YouMateColors.muted)),
           ),
           const SizedBox(height: 9),
-          _safetyItem(Icons.block_rounded, 'Blocked people', 'Manage people you have blocked'),
-          _safetyItem(Icons.report_gmailerrorred_rounded, 'Report a profile', 'Report harassment, scams or unsafe behaviour'),
-          _safetyItem(Icons.lock_outline_rounded, 'Privacy controls', 'Review account and location visibility'),
-          _safetyItem(Icons.delete_outline_rounded, 'Delete account', 'Permanently request account deletion'),
+          _safetyItem(context, Icons.block_rounded, 'Blocked people', 'Manage people you have blocked'),
+          _safetyItem(context, Icons.report_gmailerrorred_rounded, 'Report a profile', 'Report harassment, scams or unsafe behaviour'),
+          _safetyItem(context, Icons.lock_outline_rounded, 'Privacy controls', 'Review account and location visibility'),
+          _safetyItem(context, Icons.delete_outline_rounded, 'Delete account', 'Permanently request account deletion'),
         ],
       ),
     ),
   );
 
-  Widget _safetyItem(IconData icon, String title, String subtitle) => Container(
+  Widget _safetyItem(BuildContext context,IconData icon, String title, String subtitle) => Container(
     margin: const EdgeInsets.only(top: 9),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
     child: ListTile(

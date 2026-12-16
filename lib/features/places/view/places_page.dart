@@ -6,6 +6,8 @@ import 'package:youmate/core/theme/app_theme.dart';
 import 'package:youmate/core/widgets/section_title.dart';
 import 'package:youmate/features/places/model/place.dart';
 import 'package:youmate/features/places/controller/places_bloc.dart';
+import '../controller/places_event.dart';
+import '../controller/places_state.dart';
 import 'place_card.dart';
 
 class PlacesPage extends StatefulWidget {
