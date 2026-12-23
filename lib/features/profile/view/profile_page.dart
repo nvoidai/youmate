@@ -7,6 +7,7 @@ import 'package:youmate/features/profile/controller/profile_bloc.dart';
 import 'package:youmate/features/profile/controller/profile_event.dart';
 import 'package:youmate/features/profile/controller/profile_state.dart';
 import 'package:youmate/core/network/youmate_api.dart';
+import 'account_data_pages.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -177,6 +178,23 @@ class _EditProfilePageState extends State<EditProfilePage> {
         )).toList(),
       ),
     ),
+    BlocBuilder<ProfileBloc, ProfileState>(
+      buildWhen: (previous, current) => previous.status != current.status ||
+          previous.errorMessage != current.errorMessage ||
+          previous.successMessage != current.successMessage,
+      builder: (context, state) {
+        final message = state.errorMessage ?? state.successMessage;
+        if (message == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(message, style: TextStyle(
+            color: state.errorMessage != null ? YouMateColors.primary : YouMateColors.green,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          )),
+        );
+      },
+    ),
     const SizedBox(height: 20),
     const Text('Looking for', style: TextStyle(fontWeight: FontWeight.w800)),
     const SizedBox(height: 8),
@@ -263,11 +281,25 @@ class PreferencesPage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             ElevatedButton(
-              onPressed: () {
-                context.read<ProfileBloc>().add(const ProfilePreferencesSaveRequested());
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saving preferences...')));
-              },
+              onPressed: () => context.read<ProfileBloc>().add(const ProfilePreferencesSaveRequested()),
               child: const Text('Save'),
+            ),
+            BlocBuilder<ProfileBloc, ProfileState>(
+              buildWhen: (previous, current) => previous.status != current.status ||
+                  previous.errorMessage != current.errorMessage ||
+                  previous.successMessage != current.successMessage,
+              builder: (context, state) {
+                final message = state.errorMessage ?? state.successMessage;
+                return message == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(message, style: TextStyle(
+                          color: state.errorMessage != null ? YouMateColors.primary : YouMateColors.green,
+                          fontSize: 12,
+                        )),
+                      );
+              },
             ),
           ],
         );
