@@ -2,21 +2,60 @@ import 'package:flutter/material.dart';
 
 class DateIdeaModel {
   const DateIdeaModel({
-    required this.title, required this.subtitle, required this.category,
-    required this.icon, required this.color, required this.description,
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.category,
+    required this.icon,
+    required this.color,
+    required this.description,
+    this.durationMinutes,
+    this.priceLevel,
+    this.indoor,
   });
+
+  final String id;
   final String title;
   final String subtitle;
   final String category;
   final IconData icon;
   final Color color;
   final String description;
+  final int? durationMinutes;
+  final String? priceLevel;
+  final bool? indoor;
 
-  static const samples = <DateIdeaModel>[
-    DateIdeaModel(title: 'Pottery for two', subtitle: 'Workshop · 2 hrs · Sample price', category: 'Workshops', icon: Icons.palette_rounded, color: Color(0xFFD9A07A), description: 'Try a beginner-friendly pottery class and make something together.'),
-    DateIdeaModel(title: 'Open-mic night', subtitle: 'Live music · Evening', category: 'Music', icon: Icons.mic_rounded, color: Color(0xFF6C63D9), description: 'Find a relaxed open mic where you can listen, talk and discover local artists.'),
-    DateIdeaModel(title: 'Sunset walk and chai', subtitle: 'Outdoor · Free', category: 'Outdoors', icon: Icons.wb_twilight_rounded, color: Color(0xFF6BA58B), description: 'Take a public walking route and stop for chai along the way.'),
-    DateIdeaModel(title: 'Bookshop crawl', subtitle: 'Books · 90 mins', category: 'Books', icon: Icons.menu_book_rounded, color: Color(0xFF8B83C8), description: 'Pick a book for each other at two nearby bookshops.'),
-  ];
+  factory DateIdeaModel.fromJson(Map<String, dynamic> json) {
+    final category = (json['category'] ?? 'Other').toString();
+    final iconKey = (json['icon_key'] ?? '').toString().toLowerCase();
+    final visual = switch (iconKey) {
+      'mic' || 'music' => (Icons.mic_rounded, const Color(0xFF6C63D9)),
+      'palette' || 'gallery' => (Icons.palette_rounded, const Color(0xFFD9A07A)),
+      'sunset' || 'park' => (Icons.wb_twilight_rounded, const Color(0xFF6BA58B)),
+      'book' => (Icons.menu_book_rounded, const Color(0xFF8B83C8)),
+      'coffee' => (Icons.local_cafe_rounded, const Color(0xFFA06A50)),
+      _ => (Icons.auto_awesome_rounded, const Color(0xFF8B83C8)),
+    };
+    final duration = (json['duration_minutes'] as num?)?.toInt();
+    final price = (json['price_level'] ?? 'varies').toString();
+    final subtitle = [
+      category,
+      if (duration != null) '$duration mins',
+      price == 'free' ? 'Free' : if (price != 'varies') price,
+    ].join(' · ');
+    return DateIdeaModel(
+      id: (json['idea_id'] ?? json['id'] ?? '').toString(),
+      title: (json['name'] ?? '').toString(),
+      subtitle: subtitle,
+      category: category,
+      icon: visual.$1,
+      color: visual.$2,
+      description: (json['description'] ?? '').toString(),
+      durationMinutes: duration,
+      priceLevel: price,
+      indoor: json['indoor'] as bool?,
+    );
+  }
+
   static const categories = ['All', 'Music', 'Workshops', 'Outdoors', 'Books'];
 }
