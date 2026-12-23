@@ -38,11 +38,14 @@ class DateIdeaModel {
     };
     final duration = (json['duration_minutes'] as num?)?.toInt();
     final price = (json['price_level'] ?? 'varies').toString();
-    final subtitle = [
-      category,
-      if (duration != null) '$duration mins',
-      price == 'free' ? 'Free' : if (price != 'varies') price,
-    ].join(' · ');
+    final subtitleParts = <String>[category];
+    if (duration != null) subtitleParts.add('$duration mins');
+    if (price == 'free') {
+      subtitleParts.add('Free');
+    } else if (price != 'varies') {
+      subtitleParts.add(price);
+    }
+    final subtitle = subtitleParts.join(' · ');
     return DateIdeaModel(
       id: (json['idea_id'] ?? json['id'] ?? '').toString(),
       title: (json['name'] ?? '').toString(),
