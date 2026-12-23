@@ -5,10 +5,18 @@ import 'package:youmate/core/widgets/avatar_badge.dart';
 import 'package:youmate/features/inbox/controller/inbox_bloc.dart';
 import 'package:youmate/features/inbox/controller/inbox_event.dart';
 import 'package:youmate/features/inbox/controller/inbox_state.dart';
+import 'package:youmate/core/network/youmate_api.dart';
 
 class MessagesPage extends StatefulWidget {
-  const MessagesPage({super.key, required this.name, required this.initial, this.variant = 0});
-  final String name, initial;
+  const MessagesPage({
+    super.key,
+    required this.name,
+    required this.initial,
+    required this.conversationId,
+    required this.userId,
+    this.variant = 0,
+  });
+  final String name, initial, conversationId, userId;
   final int variant;
 
   @override
@@ -17,6 +25,16 @@ class MessagesPage extends StatefulWidget {
 
 class _MessagesPageState extends State<MessagesPage> {
   final _controller = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<InboxBloc>().add(InboxConversationSelected(widget.conversationId));
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -33,6 +51,11 @@ class _MessagesPageState extends State<MessagesPage> {
         Text(widget.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       ]),
       actions: [
+        IconButton(
+          tooltip: 'Refresh messages',
+          onPressed: () => context.read<InboxBloc>().add(InboxConversationSelected(widget.conversationId)),
+          icon: const Icon(Icons.refresh_rounded),
+        ),
         PopupMenuButton<String>(
           onSelected: _safetyAction,
           itemBuilder: (_) => const [
@@ -55,7 +78,9 @@ class _MessagesPageState extends State<MessagesPage> {
       ),
       Expanded(
         child: BlocBuilder<InboxBloc, InboxState>(
-          builder: (context, state) => ListView(
+          builder: (context, state) => state.messageStatus == InboxStatus.loading
+              ? const Center(child: CircularProgressIndicator(color: YouMateColors.primary))
+              : ListView(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
             children: [
               ...state.messages.map((message) => Align(
@@ -71,34 +96,11 @@ class _MessagesPageState extends State<MessagesPage> {
                   child: Text(message.text, style: const TextStyle(fontSize: 13, height: 1.35)),
                 ),
               )),
-              Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: YouMateColors.border)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Row(children: [
-                    Icon(Icons.event_available_rounded, color: YouMateColors.primary),
-                    SizedBox(width: 8),
-                    Text('Date plan', style: TextStyle(fontWeight: FontWeight.w800)),
-                  ]),
-                  const SizedBox(height: 9),
-                  const Text('Brew Lane Café · Sunday, 5 PM', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  const Text('Not confirmed until the venue replies.', style: TextStyle(fontSize: 11, color: YouMateColors.muted)),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(child: OutlinedButton(
-                      onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Date plan editing is ready for backend connection.'))),
-                      child: const Text('Edit'),
-                    )),
-                    const SizedBox(width: 8),
-                    Expanded(child: ElevatedButton(
-                      onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Plan sent. Waiting for confirmation.'))),
-                      child: const Text('Send plan'),
-                    )),
-                  ]),
-                ]),
-              ),
+              if (state.messageStatus == InboxStatus.failure && state.errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(state.errorMessage!, style: const TextStyle(color: YouMateColors.primary)),
+                ),
             ],
           ),
         ),
@@ -129,15 +131,36 @@ class _MessagesPageState extends State<MessagesPage> {
   void _send() {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    context.read<InboxBloc>().add(ChatMessageSent(text));
+    context.read<InboxBloc>().add(ChatMessageSent(widget.conversationId, text));
     _controller.clear();
   }
 
-  void _safetyAction(String action) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(action == 'Block'
-          ? '${widget.name} has been blocked in this demo.'
-          : 'Report flow will collect details before sending.'),
-    ));
+  Future<void> _safetyAction(String action) async {
+    try {
+      if (action == 'Block') {
+        await context.read<YouMateApi>().post(
+          '/youmate/v1/users/${widget.userId}/block',
+          data: {'source': 'chat'},
+        );
+      } else {
+        await context.read<YouMateApi>().post('/youmate/v1/reports', data: {
+          'target_user_id': widget.userId,
+          'category': 'other',
+          'description': 'Reported from a conversation.',
+          'source': 'profile',
+        });
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(action == 'Block' ? '${widget.name} blocked.' : 'Report submitted.'),
+        ));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(YouMateApi.errorMessage(error))),
+        );
+      }
+    }
   }
 }
