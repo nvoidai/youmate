@@ -7,6 +7,10 @@ sealed class IdeasEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+class IdeasLoadRequested extends IdeasEvent {
+  const IdeasLoadRequested();
+}
+
 class IdeaCategorySelected extends IdeasEvent {
   const IdeaCategorySelected(this.category);
   final String category;
