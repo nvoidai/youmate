@@ -47,6 +47,18 @@ class DiscoverPage extends StatelessWidget {
                 child: BlocBuilder<DiscoverBloc, DiscoverState>(
                   builder: (context, state) {
                     final profile = state.current;
+                    if (state.status == DiscoverStatus.initial || state.status == DiscoverStatus.loading) {
+                      return const Center(child: CircularProgressIndicator(color: YouMateColors.primary));
+                    }
+                    if (state.status == DiscoverStatus.failure && profile == null) {
+                      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.cloud_off_rounded, color: YouMateColors.muted, size: 40),
+                        const SizedBox(height: 10),
+                        Text(state.errorMessage ?? 'Could not load discovery.'),
+                        const SizedBox(height: 12),
+                        ElevatedButton(onPressed: () => context.read<DiscoverBloc>().add(const DiscoverLoadRequested()), child: const Text('Retry')),
+                      ]));
+                    }
                     if (profile == null) return const Center(child: Text('No profiles available right now.'));
                     return Column(
                       children: [
@@ -135,7 +147,7 @@ class DiscoverPage extends StatelessWidget {
     final bloc = context.read<DiscoverBloc>();
     final name = bloc.state.current?.name ?? 'your match';
     bloc.add(const DiscoverLikePressed());
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('You liked $name. A chat opens after a mutual match.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sending like to $name...')));
   }
 
   void _showFilters(BuildContext context) {
