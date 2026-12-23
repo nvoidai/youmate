@@ -6,6 +6,7 @@ import 'package:youmate/features/auth/view/auth_pages.dart';
 import 'package:youmate/features/profile/controller/profile_bloc.dart';
 import 'package:youmate/features/profile/controller/profile_event.dart';
 import 'package:youmate/features/profile/controller/profile_state.dart';
+import 'package:youmate/core/network/youmate_api.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -57,9 +58,9 @@ class ProfilePage extends StatelessWidget {
               )),
             ]),
             const SizedBox(height: 16),
-            _menuItem(context, Icons.bookmark_border_rounded, 'Saved places', 'Your date-friendly spots', () => _notReady(context, 'Saved places')),
-            _menuItem(context, Icons.card_giftcard_rounded, 'Saved gifts', 'Gifts you bookmarked', () => _notReady(context, 'Saved gifts')),
-            _menuItem(context, Icons.event_available_rounded, 'Date plans', 'Upcoming and previous plans', () => _notReady(context, 'Date plans')),
+            _menuItem(context, Icons.bookmark_border_rounded, 'Saved places', 'Your date-friendly spots', () => _open(context, const SavedItemsPage(gifts: false))),
+            _menuItem(context, Icons.card_giftcard_rounded, 'Saved gifts', 'Gifts you bookmarked', () => _open(context, const SavedItemsPage(gifts: true))),
+            _menuItem(context, Icons.event_available_rounded, 'Date plans', 'Upcoming and previous plans', () => _open(context, const SavedDatePlansPage())),
             _menuItem(context, Icons.tune_rounded, 'Discovery preferences', 'Distance, age and who you see', () => _open(context, const PreferencesPage())),
             _menuItem(context, Icons.shield_outlined, 'Safety centre', 'Privacy, blocking and reporting', () => _open(context, const SafetyCenterPage())),
             const SizedBox(height: 10),
@@ -186,8 +187,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
       bloc.add(ProfileFieldChanged(field: 'name', value: _name.text));
       bloc.add(ProfileFieldChanged(field: 'jobTitle', value: _job.text));
       bloc.add(ProfileFieldChanged(field: 'about', value: _about.text));
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile changes saved locally in this UI demo.')));
+      bloc.add(const ProfileProfileSaveRequested());
+      bloc.add(const ProfileInterestsSaveRequested());
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saving profile...')));
     }, child: const Text('Save changes')),
   ]));
 
@@ -262,8 +264,8 @@ class PreferencesPage extends StatelessWidget {
             const SizedBox(height: 18),
             ElevatedButton(
               onPressed: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Preferences saved locally.')));
+                context.read<ProfileBloc>().add(const ProfilePreferencesSaveRequested());
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saving preferences...')));
               },
               child: const Text('Save'),
             ),
@@ -321,16 +323,21 @@ class SafetyCenterPage extends StatelessWidget {
             subtitle: const Text('Off by default. Your exact location is never displayed publicly.', style: TextStyle(fontSize: 11, color: YouMateColors.muted)),
           ),
           const SizedBox(height: 9),
-          _safetyItem(context, Icons.block_rounded, 'Blocked people', 'Manage people you have blocked'),
-          _safetyItem(context, Icons.report_gmailerrorred_rounded, 'Report a profile', 'Report harassment, scams or unsafe behaviour'),
-          _safetyItem(context, Icons.lock_outline_rounded, 'Privacy controls', 'Review account and location visibility'),
-          _safetyItem(context, Icons.delete_outline_rounded, 'Delete account', 'Permanently request account deletion'),
+          _safetyItem(context, Icons.block_rounded, 'Blocked people', 'Manage people you have blocked', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BlockedPeoplePage()))),
+          _safetyItem(context, Icons.report_gmailerrorred_rounded, 'Report a profile', 'Open a profile or chat to report a member', () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Open a member profile or conversation and choose Report.')))),
+          _safetyItem(context, Icons.lock_outline_rounded, 'Privacy controls', 'Review account and location visibility', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PreferencesPage()))),
+          _safetyItem(context, Icons.delete_outline_rounded, 'Delete account', 'Permanently request account deletion', () => _requestDeletion(context)),
+          const SizedBox(height: 18),
+          ElevatedButton(
+            onPressed: () => context.read<ProfileBloc>().add(const ProfilePreferencesSaveRequested()),
+            child: const Text('Save safety preferences'),
+          ),
         ],
       ),
     ),
   );
 
-  Widget _safetyItem(BuildContext context,IconData icon, String title, String subtitle) => Container(
+  Widget _safetyItem(BuildContext context,IconData icon, String title, String subtitle, VoidCallback onTap) => Container(
     margin: const EdgeInsets.only(top: 9),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
     child: ListTile(
@@ -338,9 +345,37 @@ class SafetyCenterPage extends StatelessWidget {
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 11, color: YouMateColors.muted)),
       trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title will be connected to the safety API.'))),
+      onTap: onTap,
     ),
   );
+
+  Future<void> _requestDeletion(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Request account deletion?'),
+        content: const Text('Your account will enter a seven-day grace period. You must have verified your phone recently to continue.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Continue')),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await context.read<YouMateApi>().post('/youmate/v1/me/deletion-requests', data: {
+        'confirmation': 'DELETE',
+        'reason': 'Member requested account deletion',
+      });
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Deletion requested. The seven-day grace period has started.')),
+      );
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(YouMateApi.errorMessage(error))),
+      );
+    }
+  }
 }
 
 class ProfilePreviewPage extends StatelessWidget {
