@@ -80,9 +80,7 @@ class IdeasBloc extends Bloc<IdeasEvent, IdeasState> {
       await _api.post('/youmate/v1/date-plans', data: {
         'activity_title': state.selectedActivity,
         'starts_at': local.toUtc().toIso8601String(),
-        'timezone': DateTime.now().timeZoneName == 'IST'
-            ? 'Asia/Kolkata'
-            : 'Asia/Kolkata',
+        'timezone': 'Asia/Kolkata',
       });
       emit(state.copyWith(
         status: IdeasStatus.loaded,
