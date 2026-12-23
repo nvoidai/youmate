@@ -114,14 +114,21 @@ class _SavedDatePlansPageState extends State<SavedDatePlansPage> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   String? _error;
+  String _accountId = '';
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final data = await context.read<YouMateApi>().get('/youmate/v1/date-plans');
+      final results = await Future.wait([
+        context.read<YouMateApi>().get('/youmate/v1/me'),
+        context.read<YouMateApi>().get('/youmate/v1/date-plans'),
+      ]);
+      final me = results[0] is Map ? results[0] as Map : const {};
+      final data = results[1];
       final items = data is Map ? data['items'] : null;
       if (!mounted) return;
       setState(() {
+        _accountId = (me['account_id'] ?? me['id'] ?? '').toString();
         _items = items is List
             ? items.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
             : [];
@@ -136,6 +143,65 @@ class _SavedDatePlansPageState extends State<SavedDatePlansPage> {
   Future<void> _cancel(String planId) async {
     try {
       await context.read<YouMateApi>().post('/youmate/v1/date-plans/$planId/cancel');
+      await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(YouMateApi.errorMessage(error))),
+      );
+    }
+  }
+
+  Future<void> _respond(String planId, String action) async {
+    try {
+      await context.read<YouMateApi>().post(
+        '/youmate/v1/date-plans/$planId/respond',
+        data: {'action': action},
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(YouMateApi.errorMessage(error))),
+      );
+    }
+  }
+
+  Future<void> _sendDraft(String planId) async {
+    try {
+      final data = await context.read<YouMateApi>().get('/youmate/v1/matches');
+      final matches = data is Map ? data['items'] : null;
+      final matchList = matches is List ? matches.whereType<Map>().toList() : <Map>[];
+      if (matchList.isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('You need an active match before sending a date plan.')),
+        );
+        return;
+      }
+      final selected = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const ListTile(title: Text('Choose a match', style: TextStyle(fontWeight: FontWeight.w800))),
+              ...matchList.map((match) {
+                final id = (match['match_id'] ?? '').toString();
+                final name = (match['display_name'] ?? 'YouMate member').toString();
+                return ListTile(
+                  leading: const Icon(Icons.favorite_rounded, color: YouMateColors.primary),
+                  title: Text(name),
+                  onTap: id.isEmpty ? null : () => Navigator.pop(sheetContext, id),
+                );
+              }),
+            ],
+          ),
+        ),
+      );
+      if (selected == null) return;
+      await context.read<YouMateApi>().post(
+        '/youmate/v1/date-plans/$planId/send',
+        data: {'match_id': selected},
+      );
       await _load();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -181,13 +247,36 @@ class _SavedDatePlansPageState extends State<SavedDatePlansPage> {
                               leading: const Icon(Icons.event_available_rounded, color: YouMateColors.primary),
                               title: Text(venue, style: const TextStyle(fontWeight: FontWeight.w800)),
                               subtitle: Text('$detail · $status', style: const TextStyle(color: YouMateColors.muted, fontSize: 12)),
-                              trailing: canCancel
-                                  ? IconButton(
+                              trailing: Wrap(
+                                spacing: 2,
+                                children: [
+                                  if (status == 'draft' && item['match_id'] == null)
+                                    IconButton(
+                                      tooltip: 'Send to a match',
+                                      onPressed: planId.isEmpty ? null : () => _sendDraft(planId),
+                                      icon: const Icon(Icons.send_rounded, color: YouMateColors.primary),
+                                    ),
+                                  if ((status == 'pending' && item['invitee_account_id']?.toString() == _accountId) ||
+                                      (status == 'proposed' && item['created_by']?.toString() == _accountId)) ...[
+                                    IconButton(
+                                      tooltip: 'Accept',
+                                      onPressed: planId.isEmpty ? null : () => _respond(planId, 'accept'),
+                                      icon: const Icon(Icons.check_circle_outline_rounded, color: YouMateColors.green),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Decline',
+                                      onPressed: planId.isEmpty ? null : () => _respond(planId, 'decline'),
+                                      icon: const Icon(Icons.cancel_outlined),
+                                    ),
+                                  ],
+                                  if (canCancel)
+                                    IconButton(
                                       tooltip: 'Cancel plan',
                                       onPressed: planId.isEmpty ? null : () => _cancel(planId),
                                       icon: const Icon(Icons.close_rounded),
-                                    )
-                                  : null,
+                                    ),
+                                ],
+                              ),
                             ),
                           );
                         },
