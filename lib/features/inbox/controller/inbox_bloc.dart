@@ -1,21 +1,30 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/youmate_api.dart';
+import '../../../core/network/youmate_realtime.dart';
 import '../model/inbox_models.dart';
 import 'inbox_event.dart';
 import 'inbox_state.dart';
 
 class InboxBloc extends Bloc<InboxEvent, InboxState> {
-  InboxBloc({required YouMateApi api})
+  InboxBloc({required YouMateApi api, YouMateRealtime? realtime})
       : _api = api,
+        _realtime = realtime ?? YouMateRealtime(),
         super(const InboxState()) {
+    _realtimeSubscription = _realtime.events.listen(
+      (event) => add(InboxRealtimeEventReceived(event)),
+    );
     on<InboxLoadRequested>(_load);
     on<InboxTabSelected>((event, emit) => emit(state.copyWith(tab: event.tab)));
     on<InboxSearchChanged>((event, emit) => emit(state.copyWith(searchQuery: event.query)));
     on<InboxConversationSelected>(_loadMessages);
     on<ChatMessageSent>(_sendMessage);
+    on<InboxRealtimeEventReceived>(_handleRealtimeEvent);
   }
 
   final YouMateApi _api;
+  final YouMateRealtime _realtime;
+  late final StreamSubscription<Map<String, dynamic>> _realtimeSubscription;
   String _accountId = '';
 
   Future<void> _load(InboxLoadRequested event, Emitter<InboxState> emit) async {
@@ -32,6 +41,8 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
       final conversationsData = results[1] is Map ? results[1]['items'] : null;
       final matchesData = results[2] is Map ? results[2]['items'] : null;
       final plansData = results[3] is Map ? results[3]['items'] : null;
+      final accessToken = ApiSession.accessToken;
+      if (accessToken != null) unawaited(_connectRealtime(accessToken));
       emit(state.copyWith(
         conversations: conversationsData is List
             ? conversationsData.whereType<Map>().toList().asMap().entries.map((entry) =>
@@ -116,5 +127,50 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
         errorMessage: YouMateApi.errorMessage(error),
       ));
     }
+  }
+
+  Future<void> _connectRealtime(String token) async {
+    try {
+      await _realtime.connect(token);
+    } catch (_) {
+      // REST history remains available when the realtime connection is offline.
+    }
+  }
+
+  void _handleRealtimeEvent(
+    InboxRealtimeEventReceived event,
+    Emitter<InboxState> emit,
+  ) {
+    final type = event.event['type']?.toString();
+    final data = event.event['data'];
+    if (data is! Map) return;
+    if (type == 'match.created' || type == 'date_plan.updated') {
+      add(const InboxLoadRequested());
+      return;
+    }
+    if (type == 'message.new') {
+      final conversationId = data['conversation_id']?.toString() ?? '';
+      if (conversationId != state.currentConversationId) {
+        add(const InboxLoadRequested());
+        return;
+      }
+      final message = ChatMessage.fromJson(
+        Map<String, dynamic>.from(data),
+        _accountId,
+      );
+      if (state.messages.any((item) => item.id == message.id)) return;
+      emit(state.copyWith(
+        messages: [...state.messages, message],
+        messageStatus: InboxStatus.loaded,
+        clearError: true,
+      ));
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _realtimeSubscription.cancel();
+    await _realtime.dispose();
+    return super.close();
   }
 }
