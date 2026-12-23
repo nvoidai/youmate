@@ -94,8 +94,31 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   Future<void> _saveInterests(ProfileInterestsSaveRequested event, Emitter<ProfileState> emit) async {
     emit(state.copyWith(status: ProfileStatus.saving, clearError: true, clearSuccess: true));
     try {
-      final slugs = state.profile.interests.map((item) =>
-          item.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-$'), '')).toList();
+      final slugs = state.profile.interests.map((item) {
+        final normalized = item.trim().toLowerCase();
+        return switch (normalized) {
+          'books' => 'reading',
+          'live music' => 'live-music',
+          _ => normalized.replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-      await _api.put('/youmate/v1/me/interests', data: slugs);
+      emit(state.copyWith(status: ProfileStatus.loaded, successMessage: 'Interests saved.', clearError: true));
+    } catch (error) {
+      emit(state.copyWith(status: ProfileStatus.failure, errorMessage: YouMateApi.errorMessage(error)));
+    }
+  }
+
+  Future<void> _savePreferences(ProfilePreferencesSaveRequested event, Emitter<ProfileState> emit) async {
+    emit(state.copyWith(status: ProfileStatus.saving, clearError: true, clearSuccess: true));
+    try {
+      await _api.put('/youmate/v1/me/preferences', data: state.preferences.toJson());
+      emit(state.copyWith(status: ProfileStatus.loaded, successMessage: 'Preferences saved.', clearError: true));
+    } catch (error) {
+      emit(state.copyWith(status: ProfileStatus.failure, errorMessage: YouMateApi.errorMessage(error)));
+    }
+  }
+}
+), ''),
+        };
+      }).toList();
       await _api.put('/youmate/v1/me/interests', data: slugs);
       emit(state.copyWith(status: ProfileStatus.loaded, successMessage: 'Interests saved.', clearError: true));
     } catch (error) {
