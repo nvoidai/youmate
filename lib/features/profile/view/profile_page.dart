@@ -308,12 +308,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
       builder: (context, state) => Wrap(
         spacing: 7,
         runSpacing: 7,
-        children: state.profile.interests.map((interest) => Chip(
-          label: Text(interest),
-          backgroundColor: YouMateColors.blush,
-          side: BorderSide.none,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-        )).toList(),
+        children: ['Coffee', 'Live music', 'Books', 'Outdoors', 'Food']
+            .map((interest) => FilterChip(
+                  label: Text(interest),
+                  selected: state.profile.interests.contains(interest),
+                  onSelected: (_) => context.read<ProfileBloc>().add(ProfileInterestToggled(interest)),
+                  selectedColor: YouMateColors.blush,
+                  side: BorderSide(
+                    color: state.profile.interests.contains(interest)
+                        ? YouMateColors.primary
+                        : YouMateColors.border,
+                  ),
+                ))
+            .toList(),
       ),
     ),
     BlocBuilder<ProfileBloc, ProfileState>(
