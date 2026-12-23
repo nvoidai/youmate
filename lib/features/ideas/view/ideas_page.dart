@@ -11,8 +11,25 @@ class IdeasPage extends StatelessWidget {
   const IdeasPage({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<IdeasBloc, IdeasState>(
+  Widget build(BuildContext context) => BlocConsumer<IdeasBloc, IdeasState>(
+    listener: (context, state) {
+      if (state.planCreated) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Date plan draft saved to your account.')));
+      } else if (state.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+      }
+    },
     builder: (context, state) {
+      if (state.status == IdeasStatus.initial || state.status == IdeasStatus.loading) {
+        return const Center(child: CircularProgressIndicator(color: YouMateColors.primary));
+      }
+      if (state.status == IdeasStatus.failure && state.ideas.isEmpty) {
+        return SafeArea(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(state.errorMessage ?? 'Could not load date ideas.'),
+          const SizedBox(height: 12),
+          ElevatedButton(onPressed: () => context.read<IdeasBloc>().add(const IdeasLoadRequested()), child: const Text('Retry')),
+        ])));
+      }
       final visibleIdeas = state.visibleIdeas;
       return SafeArea(
         child: ListView(
@@ -132,9 +149,6 @@ class IdeasPage extends StatelessWidget {
                   onPressed: () {
                     Navigator.pop(sheetContext);
                     hostContext.read<IdeasBloc>().add(const DatePlanCreated());
-                    ScaffoldMessenger.of(hostContext).showSnackBar(
-                      const SnackBar(content: Text('Date plan draft created. Connect the chat API to share it with a match.')),
-                    );
                   },
                   child: const Text('Create date plan'),
                 ),
