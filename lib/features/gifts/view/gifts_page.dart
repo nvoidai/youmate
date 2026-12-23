@@ -121,10 +121,32 @@ class GiftsPage extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: YouMateColors.muted, height: 1.4),
             ),
             const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () async {
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      await context.read<YouMateApi>().post(
+                        '/youmate/v1/me/saved-gifts',
+                        data: {'gift_id': gift.id},
+                      );
+                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Gift saved to your account.')),
+                      );
+                    } catch (error) {
+                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(YouMateApi.errorMessage(error))),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  label: const Text('Save'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () async {
                   try {
                     final result = await context.read<YouMateApi>().post(
                       '/youmate/v1/gifts/${gift.id}/affiliate-click',
@@ -142,9 +164,10 @@ class GiftsPage extends StatelessWidget {
                     );
                   }
                 },
-                child: const Text('Shop at merchant'),
+                  child: const Text('Shop at merchant'),
+                ),
               ),
-            ),
+            ]),
           ],
         ),
       ),
