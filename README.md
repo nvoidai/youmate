@@ -134,3 +134,21 @@ lib/
 - Google Maps SDK for Android: https://developers.google.com/maps/documentation/android-sdk
 - Google Maps for Flutter setup: https://developers.google.com/maps/flutter-package/config
 - Flutter BLoC: https://pub.dev/packages/flutter_bloc
+
+## Backend API integration
+
+The Flutter client uses the shared API host:
+
+```text
+https://api.nvoidai.com
+```
+
+It is configured in `lib/core/config/app_config.dart` as `AppConfig.apiBaseUrl`. Override at build time with `--dart-define=YOUMATE_API_BASE_URL=https://api.nvoidai.com` when required.
+
+Member routes are under `/youmate/v1`. The shared Dio client is `lib/core/network/youmate_api.dart`; it adds the current YouMate bearer token using `ApiSession.setAccessToken(accessToken)`. The authentication flow is kept separate from this API integration and must call that method after it obtains a YouMate access token. Do not put access tokens or service credentials in source control or build-time defines.
+
+Places requests now use the Communication service proxy; Flutter no longer needs a Google Places REST key. The Android Maps SDK key remains separate for map rendering.
+
+Import `postman/YouMate.postman_collection.json` into Postman for the non-authentication endpoints. Setup variables and token requirements are documented in `docs/POSTMAN_SETUP.md`.
+
+The app's feature Blocs and data sources use the API for Discover, Profile, Places, Ideas, Gifts, Inbox, date plans, saved items and safety actions. The backend branches and manual database migrations must be merged, configured and deployed before the mobile integration can work against production. Run `flutter pub get` after pulling this branch to update `pubspec.lock`, then run `dart format` and `flutter analyze` before release.
