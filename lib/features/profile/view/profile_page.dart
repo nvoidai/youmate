@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:youmate/core/theme/app_theme.dart';
 import 'package:youmate/core/widgets/avatar_badge.dart';
@@ -124,6 +126,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _name = TextEditingController();
   final _about = TextEditingController();
   final _job = TextEditingController();
+  final _picker = ImagePicker();
+  List<Map<String, dynamic>> _photos = [];
+  bool _photosLoading = true;
+  bool _photoUploading = false;
 
   @override
   void initState() {
@@ -132,6 +138,94 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _name.text = profile.name;
     _about.text = profile.about;
     _job.text = profile.jobTitle;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPhotos());
+  }
+
+  Future<void> _loadPhotos() async {
+    try {
+      final data = await context.read<YouMateApi>().get('/youmate/v1/me/photos');
+      final items = data is Map ? data['items'] : null;
+      if (!mounted) return;
+      setState(() {
+        _photos = items is List
+            ? items.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
+            : [];
+        _photosLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _photosLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(YouMateApi.errorMessage(error))),
+      );
+    }
+  }
+
+  Future<void> _pickAndUploadPhoto() async {
+    if (_photoUploading) return;
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 88,
+        maxWidth: 2000,
+        maxHeight: 2000,
+      );
+      if (file == null || !mounted) return;
+      setState(() => _photoUploading = true);
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+        throw Exception('Choose a JPEG or PNG photo up to 10 MB.');
+      }
+      final isPng = file.name.toLowerCase().endsWith('.png');
+      final contentType = isPng ? 'image/png' : 'image/jpeg';
+      final api = context.read<YouMateApi>();
+      final upload = await api.post('/youmate/v1/me/photos/upload-url', data: {
+        'content_type': contentType,
+        'byte_size': bytes.length,
+      });
+      if (upload is! Map || upload['upload_url'] == null || upload['photo_id'] == null) {
+        throw Exception('The server did not return a valid photo upload URL.');
+      }
+      final requiredHeaders = upload['required_headers'] is Map
+          ? Map<String, dynamic>.from(upload['required_headers'] as Map)
+          : <String, dynamic>{'Content-Type': contentType};
+      await Dio(BaseOptions(
+        connectTimeout: const Duration(seconds: 20),
+        sendTimeout: const Duration(seconds: 60),
+        receiveTimeout: const Duration(seconds: 20),
+      )).put<dynamic>(
+        upload['upload_url'].toString(),
+        data: bytes,
+        options: Options(
+          headers: requiredHeaders,
+          contentType: contentType,
+          contentLength: bytes.length,
+          responseType: ResponseType.plain,
+        ),
+      );
+      await api.post('/youmate/v1/me/photos/${upload['photo_id']}/complete');
+      await _loadPhotos();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Photo uploaded and sent for review.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(YouMateApi.errorMessage(error))),
+      );
+    } finally {
+      if (mounted) setState(() => _photoUploading = false);
+    }
+  }
+
+  Future<void> _deletePhoto(String photoId) async {
+    try {
+      await context.read<YouMateApi>().delete('/youmate/v1/me/photos/$photoId');
+      await _loadPhotos();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(YouMateApi.errorMessage(error))),
+      );
+    }
   }
 
   @override
@@ -141,25 +235,68 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Edit profile')), body: ListView(padding: const EdgeInsets.all(20), children: [
     const Text('Main photo', style: TextStyle(fontWeight: FontWeight.w800)),
     const SizedBox(height: 10),
-    Row(
-      children: [
-        for (var i = 0; i < 4; i++)
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              height: 92,
-              decoration: BoxDecoration(
-                color: i == 0 ? YouMateColors.blush : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: YouMateColors.border),
-              ),
-              child: Icon(
-                i == 0 ? Icons.add_a_photo_outlined : Icons.add_rounded,
-                color: YouMateColors.primary,
-              ),
+    SizedBox(
+      height: 92,
+      child: _photosLoading
+          ? const Center(child: CircularProgressIndicator(color: YouMateColors.primary))
+          : Row(
+              children: List.generate(4, (index) {
+                final photo = index < _photos.length ? _photos[index] : null;
+                final photoUrl = photo?['public_url']?.toString();
+                final photoId = photo?['photo_id']?.toString();
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InkWell(
+                      onTap: photo == null ? _pickAndUploadPhoto : null,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        height: 92,
+                        decoration: BoxDecoration(
+                          color: index == 0 ? YouMateColors.blush : Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: YouMateColors.border),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: photoUrl == null
+                            ? Icon(
+                                _photoUploading ? Icons.hourglass_top_rounded : Icons.add_a_photo_outlined,
+                                color: YouMateColors.primary,
+                              )
+                            : Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.network(photoUrl, fit: BoxFit.cover),
+                                  Positioned(
+                                    right: 0,
+                                    top: 0,
+                                    child: IconButton.filledTonal(
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: photoId == null ? null : () => _deletePhoto(photoId),
+                                      icon: const Icon(Icons.close_rounded, size: 15),
+                                    ),
+                                  ),
+                                  if (photo['moderation_status']?.toString() == 'pending')
+                                    const Positioned(
+                                      left: 4,
+                                      right: 4,
+                                      bottom: 4,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.all(Radius.circular(6))),
+                                        child: Padding(
+                                          padding: EdgeInsets.symmetric(vertical: 3),
+                                          child: Text('In review', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 9)),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
             ),
-          ),
-      ],
     ),
     const SizedBox(height: 20),
     _field('Name', _name), _field('Job title', _job), _field('About me', _about, maxLines: 4),
