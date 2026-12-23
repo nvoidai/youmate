@@ -8,6 +8,7 @@ import 'package:youmate/features/inbox/controller/inbox_event.dart';
 import 'package:youmate/features/inbox/controller/inbox_state.dart';
 import 'package:youmate/features/inbox/model/inbox_models.dart';
 import 'package:youmate/features/inbox/view/messages_page.dart';
+import 'package:youmate/features/inbox/view/notifications_page.dart';
 
 class InboxPage extends StatelessWidget {
   const InboxPage({super.key});
@@ -23,6 +24,14 @@ class InboxPage extends StatelessWidget {
             Row(children: [
               Expanded(child: Text('Inbox', style: Theme.of(context).textTheme.headlineMedium)),
               IconButton(
+                tooltip: 'Notifications',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const NotificationsPage()),
+                ),
+                icon: const Icon(Icons.notifications_none_rounded, color: YouMateColors.navy),
+              ),
+              IconButton(
+                tooltip: 'Refresh inbox',
                 onPressed: () => context.read<InboxBloc>().add(const InboxLoadRequested()),
                 icon: const Icon(Icons.refresh_rounded, color: YouMateColors.navy),
               ),
