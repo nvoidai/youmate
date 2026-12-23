@@ -109,7 +109,6 @@ class ProfilePage extends StatelessWidget {
       )._withGap();
 
   void _open(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-  void _notReady(BuildContext context, String feature) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$feature will be connected to your account API.')));
 }
 
 extension on Widget {
@@ -199,7 +198,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
         options: Options(
           headers: requiredHeaders,
           contentType: contentType,
-          contentLength: bytes.length,
           responseType: ResponseType.plain,
         ),
       );
