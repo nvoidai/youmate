@@ -81,7 +81,10 @@ class ProfilePage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: () => _open(context, const WelcomePage()),
+              onPressed: () {
+                ApiSession.clear();
+                _open(context, const WelcomePage());
+              },
               icon: const Icon(Icons.logout_rounded),
               label: const Text('Sign out'),
             ),
@@ -486,8 +489,8 @@ class SafetyCenterPage extends StatelessWidget {
             value: state.preferences.shareLocation,
             activeColor: YouMateColors.primary,
             onChanged: (value) => context.read<ProfileBloc>().add(ProfileLocationSharingChanged(value)),
-            title: const Text('Share location with members', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            subtitle: const Text('Off by default. Your exact location is never displayed publicly.', style: TextStyle(fontSize: 11, color: YouMateColors.muted)),
+            title: const Text('Use my location for discovery', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            subtitle: const Text('Used to calculate approximate distance. Your exact coordinates are never shown to other members.', style: TextStyle(fontSize: 11, color: YouMateColors.muted)),
           ),
           const SizedBox(height: 9),
           _safetyItem(context, Icons.block_rounded, 'Blocked people', 'Manage people you have blocked', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BlockedPeoplePage()))),
