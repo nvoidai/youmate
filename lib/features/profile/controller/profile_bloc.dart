@@ -71,7 +71,11 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       final interests = interestData is List
           ? interestData
               .whereType<Map>()
-              .map((item) => (item['name'] ?? item['slug'] ?? '').toString())
+              .map((item) {
+                final slug = (item['slug'] ?? '').toString();
+                final name = (item['name'] ?? slug).toString();
+                return slug == 'reading' ? 'Books' : name;
+              })
               .where((value) => value.isNotEmpty)
               .toList()
           : <String>[];
