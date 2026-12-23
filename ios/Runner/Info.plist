@@ -43,7 +43,9 @@
 					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
 					<key>UISceneStoryboardFile</key>
 					<string>Main</string>
-				</dict>
+					<key>NSPhotoLibraryUsageDescription</key>
+	<string>YouMate uses your selected photo to display on your dating profile.</string>
+</dict>
 			</array>
 		</dict>
 	</dict>
