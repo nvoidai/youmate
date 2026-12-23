@@ -6,6 +6,10 @@ sealed class ProfileEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+class ProfileLoadRequested extends ProfileEvent {
+  const ProfileLoadRequested();
+}
+
 class ProfileFieldChanged extends ProfileEvent {
   const ProfileFieldChanged({required this.field, required this.value});
   final String field;
@@ -19,6 +23,18 @@ class ProfileInterestToggled extends ProfileEvent {
   final String interest;
   @override
   List<Object?> get props => [interest];
+}
+
+class ProfileProfileSaveRequested extends ProfileEvent {
+  const ProfileProfileSaveRequested();
+}
+
+class ProfileInterestsSaveRequested extends ProfileEvent {
+  const ProfileInterestsSaveRequested();
+}
+
+class ProfilePreferencesSaveRequested extends ProfileEvent {
+  const ProfilePreferencesSaveRequested();
 }
 
 class ProfileDistanceChanged extends ProfileEvent {

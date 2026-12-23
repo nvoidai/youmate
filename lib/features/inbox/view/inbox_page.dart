@@ -8,6 +8,7 @@ import 'package:youmate/features/inbox/controller/inbox_event.dart';
 import 'package:youmate/features/inbox/controller/inbox_state.dart';
 import 'package:youmate/features/inbox/model/inbox_models.dart';
 import 'package:youmate/features/inbox/view/messages_page.dart';
+import 'package:youmate/features/inbox/view/notifications_page.dart';
 
 class InboxPage extends StatelessWidget {
   const InboxPage({super.key});
@@ -23,8 +24,16 @@ class InboxPage extends StatelessWidget {
             Row(children: [
               Expanded(child: Text('Inbox', style: Theme.of(context).textTheme.headlineMedium)),
               IconButton(
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You are all caught up.'))),
+                tooltip: 'Notifications',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const NotificationsPage()),
+                ),
                 icon: const Icon(Icons.notifications_none_rounded, color: YouMateColors.navy),
+              ),
+              IconButton(
+                tooltip: 'Refresh inbox',
+                onPressed: () => context.read<InboxBloc>().add(const InboxLoadRequested()),
+                icon: const Icon(Icons.refresh_rounded, color: YouMateColors.navy),
               ),
             ]),
             const SizedBox(height: 6),
@@ -33,19 +42,32 @@ class InboxPage extends StatelessWidget {
               decoration: const InputDecoration(hintText: 'Search conversations', prefixIcon: Icon(Icons.search_rounded)),
             ),
             const SizedBox(height: 17),
-            const SectionTitle('New matches'),
+            const SectionTitle('Matches'),
             const SizedBox(height: 10),
             SizedBox(
               height: 86,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: const [
-                  _MatchAvatar('Aanya', 'A', 0), SizedBox(width: 15),
-                  _MatchAvatar('Riya', 'R', 1), SizedBox(width: 15),
-                  _MatchAvatar('Kabir', 'K', 2), SizedBox(width: 15),
-                  _MatchAvatar('Meera', 'M', 3),
-                ],
-              ),
+              child: state.matches.isEmpty
+                  ? const Align(alignment: Alignment.centerLeft, child: Text('Your new matches will appear here.', style: TextStyle(color: YouMateColors.muted, fontSize: 12)))
+                  : ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: state.matches.map((match) => Padding(
+                        padding: const EdgeInsets.only(right: 15),
+                        child: InkWell(
+                          onTap: match.conversationId.isEmpty ? null : () {
+                            Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => MessagesPage(
+                                name: match.name,
+                                initial: match.initial,
+                                variant: match.variant,
+                                conversationId: match.conversationId,
+                                userId: match.userId,
+                              ),
+                            ));
+                          },
+                          child: _MatchAvatar(match.name, match.initial, match.variant),
+                        ),
+                      )).toList(),
+                    ),
             ),
             const SizedBox(height: 12),
             Row(children: [
@@ -63,24 +85,40 @@ class InboxPage extends StatelessWidget {
             ]),
             const SizedBox(height: 12),
             Expanded(
-              child: state.tab == InboxTab.messages
-                  ? ListView(
-                      children: state.visibleConversations.map((conversation) => _Conversation(
-                        name: conversation.name,
-                        initial: conversation.initial,
-                        preview: conversation.preview,
-                        time: conversation.time,
-                        unread: conversation.unread,
-                        variant: conversation.variant,
-                      )).toList(),
-                    )
-                  : ListView(
-                      children: const [
-                        _DatePlanRow(name: 'Aanya', venue: 'Brew Lane Café', detail: 'Sunday · 5:00 PM', status: 'Awaiting confirmation', color: Color(0xFFFFF3D6)),
-                        _DatePlanRow(name: 'Riya', venue: 'Page & Pour', detail: 'Saturday · 6:30 PM', status: 'Accepted', color: YouMateColors.greenSoft),
-                        _DatePlanRow(name: 'Kabir', venue: 'Open-mic night', detail: 'Plan draft · No date yet', status: 'Draft', color: Color(0xFFEEF0FF)),
-                      ],
-                    ),
+              child: state.status == InboxStatus.initial || state.status == InboxStatus.loading
+                  ? const Center(child: CircularProgressIndicator(color: YouMateColors.primary))
+                  : state.status == InboxStatus.failure
+                      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(state.errorMessage ?? 'Could not load inbox.', textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          ElevatedButton(onPressed: () => context.read<InboxBloc>().add(const InboxLoadRequested()), child: const Text('Retry')),
+                        ]))
+                      : state.tab == InboxTab.messages
+                          ? state.visibleConversations.isEmpty
+                              ? const Center(child: Text('No conversations yet.'))
+                              : ListView(
+                                  children: state.visibleConversations.map((conversation) => _Conversation(
+                                    conversationId: conversation.id,
+                                    userId: conversation.userId,
+                                    name: conversation.name,
+                                    initial: conversation.initial,
+                                    preview: conversation.preview,
+                                    time: conversation.time,
+                                    unread: conversation.unread,
+                                    variant: conversation.variant,
+                                  )).toList(),
+                                )
+                          : state.datePlans.isEmpty
+                              ? const Center(child: Text('No date plans yet.'))
+                              : ListView(
+                                  children: state.datePlans.map((plan) => _DatePlanRow(
+                                    name: plan.participant,
+                                    venue: plan.venue,
+                                    detail: plan.detail,
+                                    status: plan.status,
+                                    color: plan.status == 'accepted' ? YouMateColors.greenSoft : const Color(0xFFFFF3D6),
+                                  )).toList(),
+                                ),
             ),
           ],
         ),
@@ -126,9 +164,11 @@ class _InboxToggle extends StatelessWidget {
 
 class _Conversation extends StatelessWidget {
   const _Conversation({
+    required this.conversationId, required this.userId,
     required this.name, required this.initial, required this.preview,
     required this.time, this.unread, required this.variant,
   });
+  final String conversationId, userId;
   final String name, initial, preview, time;
   final String? unread;
   final int variant;
@@ -136,7 +176,13 @@ class _Conversation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: () => Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => MessagesPage(name: name, initial: initial, variant: variant),
+      builder: (_) => MessagesPage(
+        name: name,
+        initial: initial,
+        variant: variant,
+        conversationId: conversationId,
+        userId: userId,
+      ),
     )),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),

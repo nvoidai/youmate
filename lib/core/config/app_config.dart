@@ -1,18 +1,14 @@
-/// Runtime configuration is supplied at build/run time. Never commit API keys.
+/// Runtime configuration for the YouMate mobile client.
 class AppConfig {
   AppConfig._();
 
-  /// Places API (New) REST key supplied with --dart-define.
-  static const googlePlacesApiKey = String.fromEnvironment(
-    'GOOGLE_PLACES_API_KEY',
+  static const apiBaseUrl = String.fromEnvironment(
+    'YOUMATE_API_BASE_URL',
+    defaultValue: 'https://api.nvoidai.com',
   );
 
-  /// Enables the in-app map UI only after the native Android Maps SDK key
-  /// has been added to android/local.properties.
   static const mapsSdkConfigured = bool.fromEnvironment(
     'GOOGLE_MAPS_SDK_CONFIGURED',
     defaultValue: false,
   );
-
-  static bool get placesConfigured => googlePlacesApiKey.isNotEmpty;
 }

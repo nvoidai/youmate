@@ -6,6 +6,8 @@ import 'package:youmate/features/gifts/controller/gifts_bloc.dart';
 import 'package:youmate/features/gifts/controller/gifts_event.dart';
 import 'package:youmate/features/gifts/controller/gifts_state.dart';
 import 'package:youmate/features/gifts/model/gift_model.dart';
+import 'package:youmate/core/network/youmate_api.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class GiftsPage extends StatelessWidget {
   const GiftsPage({super.key});
@@ -14,6 +16,19 @@ class GiftsPage extends StatelessWidget {
   Widget build(BuildContext context) => BlocBuilder<GiftsBloc, GiftsState>(
     builder: (context, state) {
       final visible = state.visibleGifts;
+      if (state.status == GiftsStatus.initial || state.status == GiftsStatus.loading) {
+        return const Center(child: CircularProgressIndicator(color: YouMateColors.primary));
+      }
+      if (state.status == GiftsStatus.failure) {
+        return SafeArea(child: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(state.errorMessage ?? 'Could not load gifts.', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            ElevatedButton(onPressed: () => context.read<GiftsBloc>().add(const GiftsLoadRequested()), child: const Text('Retry')),
+          ]),
+        )));
+      }
       return SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
@@ -106,18 +121,53 @@ class GiftsPage extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: YouMateColors.muted, height: 1.4),
             ),
             const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Connect a merchant affiliate URL to enable shopping.')),
-                  );
-                },
-                child: const Text('Shop at merchant'),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      await context.read<YouMateApi>().post(
+                        '/youmate/v1/me/saved-gifts',
+                        data: {'gift_id': gift.id},
+                      );
+                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Gift saved to your account.')),
+                      );
+                    } catch (error) {
+                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(YouMateApi.errorMessage(error))),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  label: const Text('Save'),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () async {
+                  try {
+                    final result = await context.read<YouMateApi>().post(
+                      '/youmate/v1/gifts/${gift.id}/affiliate-click',
+                      data: {'placement': 'gift_detail'},
+                      headers: {'Idempotency-Key': newClientUuid()},
+                    );
+                    final outbound = result is Map ? result['outbound_url']?.toString() : null;
+                    if (outbound == null || !await launchUrl(Uri.parse(outbound), mode: LaunchMode.externalApplication)) {
+                      throw Exception('Could not open merchant link.');
+                    }
+                    if (context.mounted) Navigator.pop(context);
+                  } catch (error) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(YouMateApi.errorMessage(error))),
+                    );
+                  }
+                },
+                  child: const Text('Shop at merchant'),
+                ),
+              ),
+            ]),
           ],
         ),
       ),
