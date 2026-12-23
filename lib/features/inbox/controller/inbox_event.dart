@@ -38,11 +38,11 @@ class ChatMessageSent extends InboxEvent {
   final String text;
   @override
   List<Object?> get props => [conversationId, text];
+}
 
 class InboxRealtimeEventReceived extends InboxEvent {
   const InboxRealtimeEventReceived(this.event);
   final Map<String, dynamic> event;
   @override
   List<Object?> get props => [event];
-}
 }
