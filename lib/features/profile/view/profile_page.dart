@@ -125,6 +125,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _about = TextEditingController();
   final _job = TextEditingController();
   DateTime? _dateOfBirth;
+  String? _gender;
+  String? _relationshipGoal;
 
   @override
   void initState() {
@@ -134,6 +136,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _about.text = profile.about;
     _job.text = profile.jobTitle;
     _dateOfBirth = profile.dateOfBirth;
+    _gender = profile.gender.isEmpty ? null : profile.gender;
+    _relationshipGoal = profile.relationshipGoal.isEmpty ? null : profile.relationshipGoal;
   }
 
   @override
@@ -168,6 +172,28 @@ class _EditProfilePageState extends State<EditProfilePage> {
     const SizedBox(height: 8),
     _dateOfBirthPicker(context),
     const SizedBox(height: 14),
+    DropdownButtonFormField<String>(
+      value: _gender,
+      decoration: const InputDecoration(labelText: 'Gender'),
+      items: const [
+        DropdownMenuItem(value: 'Male', child: Text('Male')),
+        DropdownMenuItem(value: 'Female', child: Text('Female')),
+        DropdownMenuItem(value: 'Other', child: Text('Other')),
+      ],
+      onChanged: (value) => setState(() => _gender = value),
+    ),
+    const SizedBox(height: 12),
+    DropdownButtonFormField<String>(
+      value: _relationshipGoal,
+      decoration: const InputDecoration(labelText: 'Relationship goal'),
+      items: const [
+        DropdownMenuItem(value: 'Long-term relationship', child: Text('Long-term relationship')),
+        DropdownMenuItem(value: 'Dating', child: Text('Dating')),
+        DropdownMenuItem(value: 'Friendship', child: Text('Friendship')),
+      ],
+      onChanged: (value) => setState(() => _relationshipGoal = value),
+    ),
+    const SizedBox(height: 12),
     _field('Job title', _job),
     _field('About me', _about, maxLines: 4),
     const SizedBox(height: 7),
@@ -191,10 +217,20 @@ class _EditProfilePageState extends State<EditProfilePage> {
     Wrap(spacing: 8, children: const [Chip(label: Text('Something serious')), Chip(label: Text('Dating')), Chip(label: Text('Friends'))]),
     const SizedBox(height: 22),
     ElevatedButton(onPressed: () {
+      if (_dateOfBirth == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please add your date of birth to confirm you are 18 or older.')),
+        );
+        return;
+      }
       final bloc = context.read<ProfileBloc>();
       bloc.add(ProfileFieldChanged(field: 'name', value: _name.text));
       bloc.add(ProfileFieldChanged(field: 'jobTitle', value: _job.text));
       bloc.add(ProfileFieldChanged(field: 'about', value: _about.text));
+      if (_gender != null) bloc.add(ProfileFieldChanged(field: 'gender', value: _gender!));
+      if (_relationshipGoal != null) {
+        bloc.add(ProfileFieldChanged(field: 'relationshipGoal', value: _relationshipGoal!));
+      }
       if (_dateOfBirth != null) {
         bloc.add(ProfileFieldChanged(
           field: 'dateOfBirth',
