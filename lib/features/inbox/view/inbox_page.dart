@@ -33,18 +33,18 @@ class InboxPage extends StatelessWidget {
               decoration: const InputDecoration(hintText: 'Search conversations', prefixIcon: Icon(Icons.search_rounded)),
             ),
             const SizedBox(height: 17),
-            const SectionTitle('New matches'),
+            const SectionTitle('Your matches'),
             const SizedBox(height: 10),
             SizedBox(
               height: 86,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                children: const [
-                  _MatchAvatar('Aanya', 'A', 0), SizedBox(width: 15),
-                  _MatchAvatar('Riya', 'R', 1), SizedBox(width: 15),
-                  _MatchAvatar('Kabir', 'K', 2), SizedBox(width: 15),
-                  _MatchAvatar('Meera', 'M', 3),
-                ],
+                children: state.conversations
+                    .map((match) => Padding(
+                      padding: const EdgeInsets.only(right: 15),
+                      child: _MatchAvatar(match.name, match.initial, match.variant),
+                    ))
+                    .toList(),
               ),
             ),
             const SizedBox(height: 12),
@@ -66,6 +66,8 @@ class InboxPage extends StatelessWidget {
               child: state.tab == InboxTab.messages
                   ? ListView(
                       children: state.visibleConversations.map((conversation) => _Conversation(
+                        matchId: conversation.matchId,
+                        userId: conversation.userId,
                         name: conversation.name,
                         initial: conversation.initial,
                         preview: conversation.preview,
@@ -126,9 +128,12 @@ class _InboxToggle extends StatelessWidget {
 
 class _Conversation extends StatelessWidget {
   const _Conversation({
+    required this.matchId,
+    required this.userId,
     required this.name, required this.initial, required this.preview,
     required this.time, this.unread, required this.variant,
   });
+  final int matchId, userId;
   final String name, initial, preview, time;
   final String? unread;
   final int variant;
@@ -136,7 +141,13 @@ class _Conversation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: () => Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => MessagesPage(name: name, initial: initial, variant: variant),
+      builder: (_) => MessagesPage(
+        matchId: matchId,
+        userId: userId,
+        name: name,
+        initial: initial,
+        variant: variant,
+      ),
     )),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
@@ -172,9 +183,11 @@ class _Conversation extends StatelessWidget {
 
 class _DatePlanRow extends StatelessWidget {
   const _DatePlanRow({
+    required this.datePlanId,
     required this.name, required this.venue, required this.detail,
     required this.status, required this.color,
   });
+  final int datePlanId;
   final String name, venue, detail, status;
   final Color color;
 
@@ -196,11 +209,22 @@ class _DatePlanRow extends StatelessWidget {
           Text(status, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: YouMateColors.navy)),
         ],
       )),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
-        child: const Text('Plan', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
-      ),
+      if (status == 'PENDING')
+        PopupMenuButton<String>(
+          onSelected: (value) => context.read<InboxBloc>().add(
+            DatePlanResponseRequested(datePlanId: datePlanId, response: value),
+          ),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'ACCEPTED', child: Text('Accept')),
+            PopupMenuItem(value: 'DECLINED', child: Text('Decline')),
+          ],
+        )
+      else
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+          child: Text(status, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+        ),
     ]),
   );
 }
