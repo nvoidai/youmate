@@ -6,6 +6,10 @@ sealed class DiscoverEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+class DiscoverLoadRequested extends DiscoverEvent {
+  const DiscoverLoadRequested();
+}
+
 class DiscoverPassPressed extends DiscoverEvent {
   const DiscoverPassPressed();
 }
