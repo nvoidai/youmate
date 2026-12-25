@@ -7,7 +7,7 @@ typedef JsonMap = Map<String, dynamic>;
 class YouMateApi {
   YouMateApi({required this.sessionStore}) {
     _refreshDio = Dio(BaseOptions(
-      baseUrl: AppConfig.authApiBaseUrl,
+      baseUrl: _normalizeBaseUrl(AppConfig.authApiBaseUrl),
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20),
       headers: const {'Accept': 'application/json'},
