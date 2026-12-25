@@ -11,7 +11,22 @@ class IdeasPage extends StatelessWidget {
   const IdeasPage({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<IdeasBloc, IdeasState>(
+  Widget build(BuildContext context) => BlocListener<IdeasBloc, IdeasState>(
+    listenWhen: (previous, current) =>
+        previous.planCreated != current.planCreated ||
+        previous.errorMessage != current.errorMessage,
+    listener: (context, state) {
+      if (state.planCreated) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Date plan sent to your match.')),
+        );
+      } else if (state.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(state.errorMessage!)),
+        );
+      }
+    },
+    child: BlocBuilder<IdeasBloc, IdeasState>(
     builder: (context, state) {
       final visibleIdeas = state.visibleIdeas;
       return SafeArea(
@@ -67,6 +82,7 @@ class IdeasPage extends StatelessWidget {
         ),
       );
     },
+  ),
   );
 
   Future<void> _openPlanSheet(BuildContext context, {String activity = 'Choose an activity'}) async {
@@ -91,6 +107,20 @@ class IdeasPage extends StatelessWidget {
               const SizedBox(height: 5),
               const Text('Share an idea with a match. The other person must confirm.', style: TextStyle(color: YouMateColors.muted, fontSize: 12)),
               const SizedBox(height: 18),
+              DropdownButtonFormField<int>(
+                value: state.selectedMatchId,
+                decoration: const InputDecoration(
+                  labelText: 'Send to match',
+                  prefixIcon: Icon(Icons.favorite_outline_rounded),
+                ),
+                items: state.matches.map((match) {
+                  final name = (match['name'] ?? 'Your match').toString();
+                  final id = (match['match_id'] as num).toInt();
+                  return DropdownMenuItem<int>(value: id, child: Text(name));
+                }).toList(),
+                onChanged: (value) => context.read<IdeasBloc>().add(DatePlanMatchSelected(value)),
+              ),
+              const SizedBox(height: 10),
               _sheetOption(Icons.place_rounded, 'Venue', 'Choose a café or restaurant in Places'),
               const SizedBox(height: 9),
               _sheetOption(Icons.auto_awesome_rounded, 'Activity', activity),
@@ -126,19 +156,31 @@ class IdeasPage extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 12),
+              if (state.matches.isEmpty)
+                const Text(
+                  'You need an active mutual match before you can send a date plan.',
+                  style: TextStyle(color: YouMateColors.muted, fontSize: 12),
+                ),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    hostContext.read<IdeasBloc>().add(const DatePlanCreated());
-                    ScaffoldMessenger.of(hostContext).showSnackBar(
-                      const SnackBar(content: Text('Date plan draft created. Connect the chat API to share it with a match.')),
-                    );
-                  },
-                  child: const Text('Create date plan'),
+                  onPressed: state.isSaving || state.matches.isEmpty
+                      ? null
+                      : () => context.read<IdeasBloc>().add(const DatePlanCreated()),
+                  child: state.isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Create and send date plan'),
                 ),
               ),
+              if (state.planCreated)
+                const Padding(
+                  padding: EdgeInsets.only(top: 10),
+                  child: Text('Your match can now accept or decline this plan in Inbox.'),
+                ),
             ],
           ),
         ),
