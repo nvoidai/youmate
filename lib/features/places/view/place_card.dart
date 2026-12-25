@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youmate/core/location/location_service.dart';
 import 'package:youmate/core/theme/app_theme.dart';
 import 'package:youmate/features/places/model/place.dart';
+import 'package:youmate/features/places/controller/places_bloc.dart';
 
 class PlaceCard extends StatelessWidget {
   const PlaceCard({super.key, required this.place, this.fromLocation});
@@ -162,9 +163,8 @@ class PlaceDetailPage extends StatelessWidget {
         title: const Text('Venue detail'),
         actions: [
           IconButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Place saved.')),
-            ),
+            tooltip: 'Save place',
+            onPressed: () => _savePlace(context),
             icon: const Icon(Icons.bookmark_border_rounded),
           ),
         ],
@@ -316,6 +316,23 @@ class PlaceDetailPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _savePlace(BuildContext context) async {
+    try {
+      await context.read<PlacesBloc>().savePlace(place);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Place saved to your YouMate account.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
   }
 
   Future<void> _openDirections(BuildContext context) async {
