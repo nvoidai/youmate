@@ -39,6 +39,13 @@ class DatePlanTimeChanged extends IdeasEvent {
   List<Object?> get props => [time];
 }
 
+class DatePlanPlaceSelected extends IdeasEvent {
+  const DatePlanPlaceSelected(this.googlePlaceId);
+  final String? googlePlaceId;
+  @override
+  List<Object?> get props => [googlePlaceId];
+}
+
 class DatePlanMatchSelected extends IdeasEvent {
   const DatePlanMatchSelected(this.matchId);
   final int? matchId;
