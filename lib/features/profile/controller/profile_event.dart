@@ -6,6 +6,18 @@ sealed class ProfileEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+class ProfileLoadRequested extends ProfileEvent {
+  const ProfileLoadRequested();
+}
+
+class ProfileSaveRequested extends ProfileEvent {
+  const ProfileSaveRequested();
+}
+
+class ProfilePreferencesSaveRequested extends ProfileEvent {
+  const ProfilePreferencesSaveRequested();
+}
+
 class ProfileFieldChanged extends ProfileEvent {
   const ProfileFieldChanged({required this.field, required this.value});
   final String field;
