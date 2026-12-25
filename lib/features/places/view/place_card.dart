@@ -5,6 +5,8 @@ import 'package:youmate/core/location/location_service.dart';
 import 'package:youmate/core/theme/app_theme.dart';
 import 'package:youmate/features/places/model/place.dart';
 import 'package:youmate/features/places/controller/places_bloc.dart';
+import 'package:youmate/features/ideas/controller/ideas_bloc.dart';
+import 'package:youmate/features/ideas/controller/ideas_event.dart';
 
 class PlaceCard extends StatelessWidget {
   const PlaceCard({super.key, required this.place, this.fromLocation});
@@ -321,6 +323,7 @@ class PlaceDetailPage extends StatelessWidget {
   Future<void> _savePlace(BuildContext context) async {
     try {
       await context.read<PlacesBloc>().savePlace(place);
+      context.read<IdeasBloc>().add(const IdeasLoadRequested());
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Place saved to your YouMate account.')),
