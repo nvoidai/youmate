@@ -29,3 +29,23 @@ class AuthInterestToggled extends AuthEvent {
   @override
   List<Object?> get props => [interest];
 }
+
+class AuthOtpSendRequested extends AuthEvent {
+  const AuthOtpSendRequested(this.phone);
+  final String phone;
+  @override
+  List<Object?> get props => [phone];
+}
+
+class AuthOtpVerifyRequested extends AuthEvent {
+  const AuthOtpVerifyRequested({required this.phone, required this.otp, this.name});
+  final String phone;
+  final String otp;
+  final String? name;
+  @override
+  List<Object?> get props => [phone, otp, name];
+}
+
+class AuthSignedOut extends AuthEvent {
+  const AuthSignedOut();
+}
