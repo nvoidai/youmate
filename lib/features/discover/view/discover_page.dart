@@ -14,7 +14,16 @@ class DiscoverPage extends StatelessWidget {
   const DiscoverPage({super.key});
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context) => BlocListener<DiscoverBloc, DiscoverState>(
+    listenWhen: (previous, current) => previous.errorMessage != current.errorMessage,
+    listener: (context, state) {
+      if (state.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(state.errorMessage!)),
+        );
+      }
+    },
+    child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
           child: Column(
@@ -47,7 +56,30 @@ class DiscoverPage extends StatelessWidget {
                 child: BlocBuilder<DiscoverBloc, DiscoverState>(
                   builder: (context, state) {
                     final profile = state.current;
-                    if (profile == null) return const Center(child: Text('No profiles available right now.'));
+                    if (profile == null) {
+                      if (state.isLoading) {
+                        return const Center(child: CircularProgressIndicator(color: YouMateColors.primary));
+                      }
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              state.errorMessage == null
+                                  ? 'No profiles available right now.'
+                                  : 'Could not load profiles.',
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: () => context.read<DiscoverBloc>().add(const DiscoverLoadRequested()),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Refresh'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
                     return Column(
                       children: [
                         Expanded(
@@ -63,7 +95,18 @@ class DiscoverPage extends StatelessWidget {
                             ),
                             child: Stack(
                               children: [
-                                Positioned(top: 18, left: 16, child: _glassLabel(Icons.verified, 'Photo verified')),
+                                if (profile.photoUrl != null && profile.photoUrl!.isNotEmpty)
+                                  Positioned.fill(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(30),
+                                      child: Image.network(
+                                        profile.photoUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                      ),
+                                    ),
+                                  ),
+                                Positioned(top: 18, left: 16, child: _glassLabel(Icons.person, 'YouMate member')),
                                 Positioned(top: 18, right: 16, child: _glassLabel(Icons.near_me, profile.distance)),
                                 Positioned(top: 100, left: 0, right: 0, child: Center(child: Opacity(opacity: .18, child: Text(profile.initial, style: const TextStyle(color: Colors.white, fontSize: 180, fontWeight: FontWeight.w900))))),
                                 Positioned(left: 0, right: 0, bottom: 0, child: Container(
@@ -106,7 +149,8 @@ class DiscoverPage extends StatelessWidget {
             ],
           ),
         ),
-      );
+      ),
+  );
 
   Widget _headerChip(IconData icon, String label) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
