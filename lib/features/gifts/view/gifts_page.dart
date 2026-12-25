@@ -162,5 +162,20 @@ class _GiftCard extends StatelessWidget {
   final GiftModel gift;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Material(color: Colors.white, borderRadius: BorderRadius.circular(18), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18), child: Padding(padding: const EdgeInsets.all(11), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Container(width: double.infinity, decoration: BoxDecoration(color: gift.color.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)), child: Icon(gift.icon, color: gift.color, size: 46))), const SizedBox(height: 9), Text(gift.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(gift.price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: YouMateColors.primary)), const SizedBox(height: 3), Text(gift.merchant, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: YouMateColors.muted))]))));
+  Widget build(BuildContext context) => Material(color: Colors.white, borderRadius: BorderRadius.circular(18), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18), child: Padding(padding: const EdgeInsets.all(11), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(
+  child: Container(
+    width: double.infinity,
+    decoration: BoxDecoration(color: gift.color.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)),
+    child: gift.imageUrl == null || gift.imageUrl!.isEmpty
+        ? Icon(gift.icon, color: gift.color, size: 46)
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.network(
+              gift.imageUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Icon(gift.icon, color: gift.color, size: 46),
+            ),
+          ),
+  ),
+), const SizedBox(height: 9), Text(gift.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(gift.price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: YouMateColors.primary)), const SizedBox(height: 3), Text(gift.merchant, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: YouMateColors.muted))]))));
 }
