@@ -7,6 +7,10 @@ sealed class IdeasEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+class IdeasLoadRequested extends IdeasEvent {
+  const IdeasLoadRequested();
+}
+
 class IdeaCategorySelected extends IdeasEvent {
   const IdeaCategorySelected(this.category);
   final String category;
@@ -33,6 +37,13 @@ class DatePlanTimeChanged extends IdeasEvent {
   final TimeOfDay time;
   @override
   List<Object?> get props => [time];
+}
+
+class DatePlanMatchSelected extends IdeasEvent {
+  const DatePlanMatchSelected(this.matchId);
+  final int? matchId;
+  @override
+  List<Object?> get props => [matchId];
 }
 
 class DatePlanCreated extends IdeasEvent {
