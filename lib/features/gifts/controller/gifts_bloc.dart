@@ -30,8 +30,7 @@ class GiftsBloc extends Bloc<GiftsEvent, GiftsState> {
     try {
       final result = await _api.clickGift(giftId);
       return result['affiliateUrl']?.toString();
-    } catch (error) {
-      emit(state.copyWith(errorMessage: error.toString()));
+    } catch (_) {
       return null;
     }
   }
