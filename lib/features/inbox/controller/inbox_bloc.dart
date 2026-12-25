@@ -25,10 +25,14 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
   Future<void> _load(InboxLoadRequested event, Emitter<InboxState> emit) async {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      final results = await Future.wait([_api.matches(), _api.datePlans()]);
+      final matches = await _api.matches();
       final currentUserId = await _api.sessionStore.userId;
-      final matches = (results[0] as List<Map<String, dynamic>>);
-      final plans = (results[1] as List<Map<String, dynamic>>);
+      var plans = <Map<String, dynamic>>[];
+      try {
+        plans = await _api.datePlans();
+      } catch (_) {
+        // The match inbox remains usable if date planning is temporarily down.
+      }
       final conversations = matches.map((item) {
         final name = (item['name'] ?? 'YouMate member').toString();
         final preview = (item['last_message'] ?? 'You matched. Say hello!').toString();
@@ -80,9 +84,13 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
       (row['sender_user_id'] as num?)?.toInt() != currentId &&
       (row['id'] as num?) != null,
     ).toList(growable: false);
-    await Future.wait(unreadIncoming.map((row) =>
-      _api.markMessageRead((row['id'] as num).toInt()),
-    ));
+    await Future.wait(unreadIncoming.map((row) async {
+      try {
+        await _api.markMessageRead((row['id'] as num).toInt());
+      } catch (_) {
+        // A read-receipt failure should not hide a message from the user.
+      }
+    }));
     final ordered = rows.reversed.map((row) => ChatMessage(
       id: (row['id'] as num?)?.toInt(),
       text: (row['body'] ?? '').toString(),
