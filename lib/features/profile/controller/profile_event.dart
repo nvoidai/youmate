@@ -26,6 +26,20 @@ class ProfileFieldChanged extends ProfileEvent {
   List<Object?> get props => [field, value];
 }
 
+class ProfilePhotoAdded extends ProfileEvent {
+  const ProfilePhotoAdded(this.photoUrl);
+  final String photoUrl;
+  @override
+  List<Object?> get props => [photoUrl];
+}
+
+class ProfilePhotoDeleted extends ProfileEvent {
+  const ProfilePhotoDeleted(this.photoId);
+  final int photoId;
+  @override
+  List<Object?> get props => [photoId];
+}
+
 class ProfileInterestToggled extends ProfileEvent {
   const ProfileInterestToggled(this.interest);
   final String interest;
