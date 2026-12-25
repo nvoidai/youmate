@@ -23,8 +23,9 @@ class InboxPage extends StatelessWidget {
             Row(children: [
               Expanded(child: Text('Inbox', style: Theme.of(context).textTheme.headlineMedium)),
               IconButton(
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You are all caught up.'))),
-                icon: const Icon(Icons.notifications_none_rounded, color: YouMateColors.navy),
+                tooltip: 'Refresh inbox',
+                onPressed: () => context.read<InboxBloc>().add(const InboxLoadRequested()),
+                icon: const Icon(Icons.refresh_rounded, color: YouMateColors.navy),
               ),
             ]),
             const SizedBox(height: 6),
@@ -91,6 +92,7 @@ class InboxPage extends StatelessWidget {
                           venue: venue,
                           detail: detail,
                           status: status,
+                          canRespond: (plan['invited_user_id'] as num?)?.toInt() == state.currentUserId,
                           color: status == 'ACCEPTED' ? YouMateColors.greenSoft : const Color(0xFFFFF3D6),
                         );
                       }).toList(),
@@ -198,10 +200,11 @@ class _DatePlanRow extends StatelessWidget {
   const _DatePlanRow({
     required this.datePlanId,
     required this.name, required this.venue, required this.detail,
-    required this.status, required this.color,
+    required this.status, required this.canRespond, required this.color,
   });
   final int datePlanId;
   final String name, venue, detail, status;
+  final bool canRespond;
   final Color color;
 
   @override
@@ -234,7 +237,7 @@ class _DatePlanRow extends StatelessWidget {
             }
           },
           itemBuilder: (_) => [
-            if (status == 'PENDING') ...[
+            if (status == 'PENDING' && canRespond) ...[
               const PopupMenuItem(value: 'ACCEPTED', child: Text('Accept')),
               const PopupMenuItem(value: 'DECLINED', child: Text('Decline')),
             ],
