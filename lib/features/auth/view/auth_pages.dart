@@ -34,7 +34,19 @@ class _PhoneEntryPage extends StatelessWidget {
   const _PhoneEntryPage();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BlocListener<AuthBloc, AuthState>(
+    listenWhen: (previous, current) =>
+        previous.otpSent != current.otpSent || previous.errorMessage != current.errorMessage,
+    listener: (context, state) {
+      if (state.errorMessage != null) _message(context, state.errorMessage!);
+      if (state.otpSent && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => OtpPage(phoneNumber: state.form.phone)),
+        );
+      }
+    },
+    child: Scaffold(
     body: SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
@@ -160,7 +172,8 @@ class _PhoneEntryPage extends StatelessWidget {
                     const SizedBox(height: 9),
                     BlocBuilder<AuthBloc, AuthState>(
                       buildWhen: (previous, current) =>
-                          previous.form.phone != current.form.phone,
+                          previous.form.phone != current.form.phone ||
+                          previous.isSendingOtp != current.isSendingOtp,
                       builder: (context, state) {
                         final phone = state.form.phone;
                         final isValid = RegExp(r'^\d{10}$').hasMatch(phone);
@@ -213,16 +226,17 @@ class _PhoneEntryPage extends StatelessWidget {
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton.icon(
-                                onPressed: isValid
-                                    ? () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => OtpPage(phoneNumber: phone),
-                                          ),
-                                        )
+                                onPressed: isValid && !state.isSendingOtp
+                                    ? () => context.read<AuthBloc>().add(AuthOtpSendRequested(phone))
                                     : null,
-                                icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                                label: const Text('Continue'),
+                                icon: state.isSendingOtp
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                      )
+                                    : const Icon(Icons.arrow_forward_rounded, size: 19),
+                                label: Text(state.isSendingOtp ? 'Sending code...' : 'Continue'),
                               ),
                             ),
                           ],
@@ -280,6 +294,7 @@ class _PhoneEntryPage extends StatelessWidget {
         ),
       ),
     ),
+    ),
   );
 }
 
@@ -323,7 +338,17 @@ class OtpPage extends StatelessWidget {
   final String phoneNumber;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BlocListener<AuthBloc, AuthState>(
+    listenWhen: (previous, current) =>
+        previous.isAuthenticated != current.isAuthenticated ||
+        previous.errorMessage != current.errorMessage,
+    listener: (context, state) {
+      if (state.errorMessage != null) _message(context, state.errorMessage!);
+      if (state.isAuthenticated) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    },
+    child: Scaffold(
     appBar: AppBar(
       title: const Text('Verify your number'),
       leading: IconButton(
@@ -407,7 +432,8 @@ class OtpPage extends StatelessWidget {
                     const SizedBox(height: 10),
                     BlocBuilder<AuthBloc, AuthState>(
                       buildWhen: (previous, current) =>
-                          previous.form.otp != current.form.otp,
+                          previous.form.otp != current.form.otp ||
+                          previous.isVerifyingOtp != current.isVerifyingOtp,
                       builder: (context, state) {
                         final otp = state.form.otp;
                         final isValid = RegExp(r'^\d{6}$').hasMatch(otp);
@@ -451,14 +477,23 @@ class OtpPage extends StatelessWidget {
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton.icon(
-                                onPressed: isValid
-                                    ? () => _message(
-                                          context,
-                                          'OTP verification is UI-only. Connect your SMS authentication provider to verify codes.',
+                                onPressed: isValid && !state.isVerifyingOtp
+                                    ? () => context.read<AuthBloc>().add(
+                                          AuthOtpVerifyRequested(
+                                            phone: phoneNumber,
+                                            otp: otp,
+                                            name: state.form.displayName,
+                                          ),
                                         )
                                     : null,
-                                icon: const Icon(Icons.verified_rounded, size: 19),
-                                label: const Text('Verify & continue'),
+                                icon: state.isVerifyingOtp
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                      )
+                                    : const Icon(Icons.verified_rounded, size: 19),
+                                label: Text(state.isVerifyingOtp ? 'Verifying...' : 'Verify & continue'),
                               ),
                             ),
                           ],
@@ -477,9 +512,8 @@ class OtpPage extends StatelessWidget {
                             ),
                           ),
                           TextButton(
-                            onPressed: () => _message(
-                              context,
-                              'OTP resend will be enabled when the SMS authentication provider is connected.',
+                            onPressed: () => context.read<AuthBloc>().add(
+                              AuthOtpSendRequested(phoneNumber),
                             ),
                             child: const Text('Resend code'),
                           ),
@@ -523,6 +557,7 @@ class OtpPage extends StatelessWidget {
           ),
         ),
       ),
+    ),
     ),
   );
 }
