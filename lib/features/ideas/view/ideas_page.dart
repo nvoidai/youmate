@@ -59,6 +59,15 @@ class IdeasPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
+            if (state.offers.isNotEmpty) ...[
+              const SectionTitle('Local partner offers'),
+              const SizedBox(height: 10),
+              ...state.offers.map((offer) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: _PartnerOfferCard(offer: offer),
+              )),
+              const SizedBox(height: 12),
+            ],
             const SectionTitle('Make a plan'),
             const SizedBox(height: 10),
             Wrap(
@@ -206,4 +215,65 @@ class _IdeaCard extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(color: Colors.white, borderRadius: BorderRadius.circular(20), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20), child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [Container(width: 62, height: 68, decoration: BoxDecoration(color: idea.color.withValues(alpha: .15), borderRadius: BorderRadius.circular(15)), child: Icon(idea.icon, color: idea.color, size: 28)), const SizedBox(width: 13), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(idea.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)), const SizedBox(height: 4), Text(idea.subtitle, style: const TextStyle(fontSize: 11, color: YouMateColors.muted)), const SizedBox(height: 5), Text(idea.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: YouMateColors.muted))])), const Icon(Icons.chevron_right_rounded, color: YouMateColors.muted)]))));
+}
+
+class _PartnerOfferCard extends StatelessWidget {
+  const _PartnerOfferCard({required this.offer});
+
+  final Map<String, dynamic> offer;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = (offer['title'] ?? 'Partner offer').toString();
+    final business = (offer['business_name'] ?? 'Local partner').toString();
+    final discount = (offer['discount_label'] ?? '').toString();
+    final city = (offer['city'] ?? '').toString();
+    final code = (offer['offer_code'] ?? '').toString();
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: YouMateColors.blush,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(Icons.local_offer_rounded, color: YouMateColors.primary),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(business, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                const SizedBox(height: 3),
+                Text(title, style: const TextStyle(fontSize: 12)),
+                if (city.isNotEmpty)
+                  Text(city, style: const TextStyle(color: YouMateColors.muted, fontSize: 10)),
+                if (discount.isNotEmpty)
+                  Text(discount, style: const TextStyle(color: YouMateColors.primary, fontWeight: FontWeight.w800, fontSize: 11)),
+              ],
+            ),
+          ),
+          if (code.isNotEmpty)
+            IconButton(
+              tooltip: 'Copy offer code',
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Offer code: $code')),
+                );
+              },
+              icon: const Icon(Icons.confirmation_number_outlined, color: YouMateColors.primary),
+            ),
+        ],
+      ),
+    );
+  }
 }
