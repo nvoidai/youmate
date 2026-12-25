@@ -9,6 +9,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<ProfileLoadRequested>(_load);
     on<ProfileSaveRequested>(_saveProfile);
     on<ProfilePreferencesSaveRequested>(_savePreferences);
+    on<ProfilePhotoAdded>(_addPhoto);
+    on<ProfilePhotoDeleted>(_deletePhoto);
     on<ProfileFieldChanged>((event, emit) {
       final current = state.profile;
       final next = switch (event.field) {
@@ -67,6 +69,12 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           jobTitle: (data['occupation'] ?? '').toString(),
           about: (data['about_me'] ?? '').toString(),
           interests: _stringList(data['interests']),
+          photos: data['photos'] is List
+              ? (data['photos'] as List)
+                  .whereType<Map>()
+                  .map((photo) => photo.map((key, value) => MapEntry(key.toString(), value)))
+                  .toList(growable: false)
+              : const [],
           city: (data['city'] ?? '').toString(),
           gender: (data['gender'] ?? '').toString(),
           relationshipGoal: (data['relationship_goal'] ?? '').toString(),
@@ -84,6 +92,33 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       ));
     } catch (error) {
       emit(state.copyWith(isLoading: false, errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _addPhoto(ProfilePhotoAdded event, Emitter<ProfileState> emit) async {
+    final uri = Uri.tryParse(event.photoUrl.trim());
+    if (uri == null || !uri.hasScheme || (uri.scheme != 'https' && uri.scheme != 'http')) {
+      emit(state.copyWith(errorMessage: 'Enter a valid http or https image URL.'));
+      return;
+    }
+    emit(state.copyWith(isSaving: true, clearError: true, clearSaveSucceeded: true));
+    try {
+      await _api.addProfilePhoto(photoUrl: uri.toString());
+      await _load(const ProfileLoadRequested(), emit);
+      emit(state.copyWith(isSaving: false, saveSucceeded: state.errorMessage == null));
+    } catch (error) {
+      emit(state.copyWith(isSaving: false, errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _deletePhoto(ProfilePhotoDeleted event, Emitter<ProfileState> emit) async {
+    emit(state.copyWith(isSaving: true, clearError: true, clearSaveSucceeded: true));
+    try {
+      await _api.deleteProfilePhoto(event.photoId);
+      await _load(const ProfileLoadRequested(), emit);
+      emit(state.copyWith(isSaving: false, saveSucceeded: state.errorMessage == null));
+    } catch (error) {
+      emit(state.copyWith(isSaving: false, errorMessage: _message(error)));
     }
   }
 
