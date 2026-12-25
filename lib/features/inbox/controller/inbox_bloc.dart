@@ -57,7 +57,12 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
   }
 
   Future<void> _openConversation(ConversationOpened event, Emitter<InboxState> emit) async {
-    emit(state.copyWith(isLoading: true, activeMatchId: event.matchId, clearError: true));
+    emit(state.copyWith(
+      isLoading: true,
+      activeMatchId: event.matchId,
+      messages: const [],
+      clearError: true,
+    ));
     try {
       final currentUserId = await _api.sessionStore.userId;
       await _loadMessages(event.matchId, emit, currentUserId);
