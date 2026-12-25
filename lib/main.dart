@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'app/auth_gate.dart';
-import 'app/controller/app_navigation_bloc.dart';
 import 'core/network/session_store.dart';
 import 'core/network/youmate_api.dart';
 import 'core/theme/app_theme.dart';
@@ -41,7 +40,6 @@ class YouMateApp extends StatelessWidget {
     value: api,
     child: MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => AppNavigationBloc()),
         BlocProvider(create: (_) => AuthBloc(
           api: api,
           initiallyAuthenticated: initiallyAuthenticated,
