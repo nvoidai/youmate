@@ -222,14 +222,23 @@ class _DatePlanRow extends StatelessWidget {
           Text(status, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: YouMateColors.navy)),
         ],
       )),
-      if (status == 'PENDING')
+      if (status != 'CANCELLED' && status != 'DECLINED')
         PopupMenuButton<String>(
-          onSelected: (value) => context.read<InboxBloc>().add(
-            DatePlanResponseRequested(datePlanId: datePlanId, response: value),
-          ),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'ACCEPTED', child: Text('Accept')),
-            PopupMenuItem(value: 'DECLINED', child: Text('Decline')),
+          onSelected: (value) {
+            if (value == 'CANCEL') {
+              context.read<InboxBloc>().add(DatePlanCancelRequested(datePlanId));
+            } else {
+              context.read<InboxBloc>().add(
+                DatePlanResponseRequested(datePlanId: datePlanId, response: value),
+              );
+            }
+          },
+          itemBuilder: (_) => [
+            if (status == 'PENDING') ...[
+              const PopupMenuItem(value: 'ACCEPTED', child: Text('Accept')),
+              const PopupMenuItem(value: 'DECLINED', child: Text('Decline')),
+            ],
+            const PopupMenuItem(value: 'CANCEL', child: Text('Cancel plan')),
           ],
         )
       else
