@@ -13,6 +13,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       final current = state.profile;
       final next = switch (event.field) {
         'name' => current.copyWith(name: event.value),
+        'dateOfBirth' => current.copyWith(dateOfBirth: DateTime.tryParse(event.value)),
         'jobTitle' => current.copyWith(jobTitle: event.value),
         'about' => current.copyWith(about: event.value),
         'city' => current.copyWith(city: event.value),
