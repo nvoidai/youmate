@@ -13,6 +13,12 @@ class IdeasBloc extends Bloc<IdeasEvent, IdeasState> {
         emit(state.copyWith(selectedDate: event.date, planCreated: false, clearError: true)));
     on<DatePlanTimeChanged>((event, emit) =>
         emit(state.copyWith(selectedTime: event.time, planCreated: false, clearError: true)));
+    on<DatePlanPlaceSelected>((event, emit) => emit(state.copyWith(
+      selectedGooglePlaceId: event.googlePlaceId,
+      clearSelectedPlace: event.googlePlaceId == null,
+      planCreated: false,
+      clearError: true,
+    )));
     on<DatePlanMatchSelected>((event, emit) => emit(state.copyWith(
       selectedMatchId: event.matchId,
       clearSelectedMatch: event.matchId == null,
@@ -31,14 +37,19 @@ class IdeasBloc extends Bloc<IdeasEvent, IdeasState> {
         _api.matches(),
         _api.datePlans(),
         _api.offers(),
+        _api.savedPlaces(),
       ]);
       final matches = values[0] as List<Map<String, dynamic>>;
       final plans = values[1] as List<Map<String, dynamic>>;
       final offers = values[2] as List<Map<String, dynamic>>;
+      final savedPlaces = values[3] as List<Map<String, dynamic>>;
       emit(state.copyWith(
         matches: matches,
         datePlans: plans,
         offers: offers,
+        savedPlaces: savedPlaces,
+        selectedGooglePlaceId: state.selectedGooglePlaceId ??
+            (savedPlaces.isEmpty ? null : savedPlaces.first['google_place_id']?.toString()),
         selectedMatchId: state.selectedMatchId ??
             (matches.isEmpty ? null : (matches.first['match_id'] as num).toInt()),
         isLoading: false,
@@ -66,12 +77,19 @@ class IdeasBloc extends Bloc<IdeasEvent, IdeasState> {
     }
     emit(state.copyWith(isSaving: true, planCreated: false, clearError: true));
     try {
+      final selectedPlace = state.savedPlaces.cast<Map<String, dynamic>?>().firstWhere(
+        (place) => place?['google_place_id']?.toString() == state.selectedGooglePlaceId,
+        orElse: () => null,
+      );
       await _api.createDatePlan(
         matchId: matchId,
         title: state.selectedActivity == 'Choose an activity'
             ? 'Date plan'
             : state.selectedActivity,
         scheduledAt: scheduledAt,
+        googlePlaceId: selectedPlace?['google_place_id']?.toString(),
+        placeName: selectedPlace?['place_name']?.toString(),
+        address: selectedPlace?['address']?.toString(),
       );
       final plans = await _api.datePlans();
       emit(state.copyWith(
