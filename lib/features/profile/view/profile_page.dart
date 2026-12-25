@@ -311,10 +311,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
         );
       },
     ),
-    const SizedBox(height: 20),
-    const Text('Looking for', style: TextStyle(fontWeight: FontWeight.w800)),
-    const SizedBox(height: 8),
-    Wrap(spacing: 8, children: const [Chip(label: Text('Something serious')), Chip(label: Text('Dating')), Chip(label: Text('Friends'))]),
     const SizedBox(height: 22),
     ElevatedButton(onPressed: () {
       if (_dateOfBirth == null) {
