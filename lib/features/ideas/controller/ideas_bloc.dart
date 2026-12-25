@@ -27,12 +27,18 @@ class IdeasBloc extends Bloc<IdeasEvent, IdeasState> {
   Future<void> _load(IdeasLoadRequested event, Emitter<IdeasState> emit) async {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      final values = await Future.wait([_api.matches(), _api.datePlans()]);
+      final values = await Future.wait([
+        _api.matches(),
+        _api.datePlans(),
+        _api.offers(),
+      ]);
       final matches = values[0] as List<Map<String, dynamic>>;
       final plans = values[1] as List<Map<String, dynamic>>;
+      final offers = values[2] as List<Map<String, dynamic>>;
       emit(state.copyWith(
         matches: matches,
         datePlans: plans,
+        offers: offers,
         selectedMatchId: state.selectedMatchId ??
             (matches.isEmpty ? null : (matches.first['match_id'] as num).toInt()),
         isLoading: false,
