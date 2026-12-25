@@ -33,16 +33,22 @@ class IdeasBloc extends Bloc<IdeasEvent, IdeasState> {
   Future<void> _load(IdeasLoadRequested event, Emitter<IdeasState> emit) async {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      final values = await Future.wait([
-        _api.matches(),
-        _api.datePlans(),
-        _api.offers(),
-        _api.savedPlaces(),
-      ]);
-      final matches = values[0] as List<Map<String, dynamic>>;
-      final plans = values[1] as List<Map<String, dynamic>>;
-      final offers = values[2] as List<Map<String, dynamic>>;
-      final savedPlaces = values[3] as List<Map<String, dynamic>>;
+      final matches = await _api.matches();
+      var plans = <Map<String, dynamic>>[];
+      var offers = <Map<String, dynamic>>[];
+      var savedPlaces = <Map<String, dynamic>>[];
+
+      // Offers and saved venues are supplementary. A catalogue failure must
+      // not prevent the match/date planner from loading.
+      try {
+        plans = await _api.datePlans();
+      } catch (_) {}
+      try {
+        offers = await _api.offers();
+      } catch (_) {}
+      try {
+        savedPlaces = await _api.savedPlaces();
+      } catch (_) {}
       final selectedGooglePlaceId = savedPlaces.any(
         (place) => place['google_place_id']?.toString() == state.selectedGooglePlaceId,
       )
