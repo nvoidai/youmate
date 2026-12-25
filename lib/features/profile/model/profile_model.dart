@@ -7,6 +7,7 @@ class ProfileModel extends Equatable {
     this.jobTitle = '',
     this.about = '',
     this.interests = const [],
+    this.photos = const [],
     this.city = '',
     this.gender = '',
     this.relationshipGoal = '',
@@ -16,6 +17,7 @@ class ProfileModel extends Equatable {
   final String name, jobTitle, about, city, gender, relationshipGoal;
   final DateTime? dateOfBirth;
   final List<String> interests;
+  final List<Map<String, dynamic>> photos;
   final bool isDiscoverable;
 
   ProfileModel copyWith({
@@ -24,6 +26,7 @@ class ProfileModel extends Equatable {
     String? jobTitle,
     String? about,
     List<String>? interests,
+    List<Map<String, dynamic>>? photos,
     String? city,
     String? gender,
     String? relationshipGoal,
@@ -34,6 +37,7 @@ class ProfileModel extends Equatable {
     jobTitle: jobTitle ?? this.jobTitle,
     about: about ?? this.about,
     interests: interests ?? this.interests,
+    photos: photos ?? this.photos,
     city: city ?? this.city,
     gender: gender ?? this.gender,
     relationshipGoal: relationshipGoal ?? this.relationshipGoal,
@@ -42,7 +46,7 @@ class ProfileModel extends Equatable {
 
   @override
   List<Object?> get props => [
-    name, dateOfBirth, jobTitle, about, interests, city, gender, relationshipGoal, isDiscoverable,
+    name, dateOfBirth, jobTitle, about, interests, photos, city, gender, relationshipGoal, isDiscoverable,
   ];
 }
 
