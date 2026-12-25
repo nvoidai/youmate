@@ -58,7 +58,7 @@ class _BlockedPeoplePageState extends State<BlockedPeoplePage> {
             final name = (person['name'] ?? 'YouMate member').toString();
             return Material(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               child: ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.person_outline_rounded)),
                 title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
