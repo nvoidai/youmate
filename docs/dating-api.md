@@ -19,6 +19,7 @@ The send and verify routes are public; the returned access token is used for all
 |---|---|---|
 | POST | /youmate/auth/otp/send | Send a phone OTP through Zoho CPaaS |
 | POST | /youmate/auth/otp/verify | Verify OTP, reuse/create medusa.users account, return existing JWT format |
+| POST | /youmate/auth/refresh-token | Refresh YouMate access/refresh token pair without exposing internal phone-only email aliases |
 
 Send body:
 
@@ -32,7 +33,7 @@ Verify body:
 {"phone":"+919876543210","otp":"123456","name":"A YouMate member"}
 ~~~
 
-The OTP is valid for five minutes, has a five-attempt verification limit and the send endpoint permits at most three sends for one phone in a fifteen-minute window. Existing role-4 accounts are reused by phone. A phone linked to another account role is rejected rather than creating a duplicate identity. New phone-first accounts get an internal .invalid email alias for compatibility with the existing JWT subject lookup; the alias is not returned as the user's email.
+The OTP is valid for five minutes, has a five-attempt verification limit and the send endpoint permits at most three sends for one phone in a fifteen-minute window. Refresh body: {"refreshToken":"<refresh-token>"}. Existing role-4 accounts are reused by phone. A phone linked to another account role is rejected rather than creating a duplicate identity. New phone-first accounts get an internal .invalid email alias for compatibility with the existing JWT subject lookup; the alias is not returned as the user's email.
 
 Required environment:
 - YOUMATE_ZOHO_CPAAS_API_KEY
