@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:youmate/core/theme/app_theme.dart';
 import 'package:youmate/app/controller/app_navigation_bloc.dart';
@@ -301,10 +302,13 @@ class _PartnerOfferCard extends StatelessWidget {
           if (code.isNotEmpty)
             IconButton(
               tooltip: 'Copy offer code',
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Offer code: $code')),
-                );
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: code));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Offer code copied.')),
+                  );
+                }
               },
               icon: const Icon(Icons.confirmation_number_outlined, color: YouMateColors.primary),
             ),
