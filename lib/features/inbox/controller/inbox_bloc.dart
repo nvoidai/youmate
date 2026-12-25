@@ -17,6 +17,7 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
     on<InboxBlockUserRequested>(_blockUser);
     on<InboxReportUserRequested>(_reportUser);
     on<DatePlanResponseRequested>(_respondToPlan);
+    on<DatePlanCancelRequested>(_cancelDatePlan);
   }
 
   final YouMateApi _api;
@@ -147,6 +148,15 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
     try {
       await _api.report(reportedUserId: event.userId, category: 'INAPPROPRIATE_BEHAVIOUR');
       emit(state.copyWith(errorMessage: 'Report submitted.'));
+    } catch (error) {
+      emit(state.copyWith(errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _cancelDatePlan(DatePlanCancelRequested event, Emitter<InboxState> emit) async {
+    try {
+      await _api.cancelDatePlan(event.datePlanId);
+      await _load(const InboxLoadRequested(), emit);
     } catch (error) {
       emit(state.copyWith(errorMessage: _message(error)));
     }
