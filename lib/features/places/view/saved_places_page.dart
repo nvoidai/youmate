@@ -61,7 +61,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
             final placeId = (place['google_place_id'] ?? '').toString();
             return Material(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               child: ListTile(
                 leading: const Icon(Icons.place_rounded, color: YouMateColors.primary),
                 title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
