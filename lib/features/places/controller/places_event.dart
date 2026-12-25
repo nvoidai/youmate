@@ -11,6 +11,10 @@ class PlacesLoadRequested extends PlacesEvent {
   const PlacesLoadRequested();
 }
 
+class PlacesSavedItemsRequested extends PlacesEvent {
+  const PlacesSavedItemsRequested();
+}
+
 class PlacesCategorySelected extends PlacesEvent {
   const PlacesCategorySelected(this.category);
   final PlaceCategory category;
