@@ -53,6 +53,7 @@ class _MessagesPageState extends State<MessagesPage> {
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'Block', child: Text('Block')),
             PopupMenuItem(value: 'Report', child: Text('Report')),
+            PopupMenuItem(value: 'Unmatch', child: Text('Unmatch')),
           ],
         ),
       ],
@@ -124,7 +125,25 @@ class _MessagesPageState extends State<MessagesPage> {
     _controller.clear();
   }
 
-  void _safetyAction(String action) {
+  Future<void> _safetyAction(String action) async {
+    if (action == 'Unmatch') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Unmatch this person?'),
+          content: const Text('This will close the conversation and remove the match.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep match')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Unmatch')),
+          ],
+        ),
+      );
+      if (confirmed == true && mounted) {
+        context.read<InboxBloc>().add(UnmatchRequested(widget.matchId));
+        Navigator.of(context).pop();
+      }
+      return;
+    }
     context.read<InboxBloc>().add(
       action == 'Block'
           ? InboxBlockUserRequested(widget.userId)
