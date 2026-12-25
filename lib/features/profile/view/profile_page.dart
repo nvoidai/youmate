@@ -8,6 +8,7 @@ import 'package:youmate/features/profile/controller/profile_bloc.dart';
 import 'package:youmate/features/profile/controller/profile_event.dart';
 import 'package:youmate/features/profile/controller/profile_state.dart';
 import 'package:youmate/features/places/view/saved_places_page.dart';
+import 'package:youmate/features/inbox/view/blocked_people_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -438,7 +439,15 @@ class SafetyCenterPage extends StatelessWidget {
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 11, color: YouMateColors.muted)),
       trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title will be connected to the safety API.'))),
+      onTap: () {
+        if (title == 'Blocked people') {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BlockedPeoplePage()));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$title is not available in this account screen yet.')),
+          );
+        }
+      },
     ),
   );
 }
