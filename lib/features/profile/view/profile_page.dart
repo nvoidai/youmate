@@ -361,8 +361,8 @@ class PreferencesPage extends StatelessWidget {
               RangeSlider(
                 values: RangeValues(preferences.minimumAge, preferences.maximumAge),
                 min: 18,
-                max: 65,
-                divisions: 47,
+                max: 100,
+                divisions: 82,
                 activeColor: YouMateColors.primary,
                 onChanged: (value) => context.read<ProfileBloc>().add(ProfileAgeRangeChanged(minimum: value.start, maximum: value.end)),
               ),
