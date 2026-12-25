@@ -224,16 +224,30 @@ class _EditProfilePageState extends State<EditProfilePage> {
     const Text('Interests', style: TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 9),
     BlocBuilder<ProfileBloc, ProfileState>(
       buildWhen: (previous, current) => previous.profile.interests != current.profile.interests,
-      builder: (context, state) => Wrap(
-        spacing: 7,
-        runSpacing: 7,
-        children: state.profile.interests.map((interest) => Chip(
-          label: Text(interest),
-          backgroundColor: YouMateColors.blush,
-          side: BorderSide.none,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-        )).toList(),
-      ),
+      builder: (context, state) {
+        const suggestions = [
+          'Travel', 'Music', 'Coffee', 'Books', 'Movies', 'Food',
+          'Fitness', 'Art', 'Photography', 'Nature', 'Cooking',
+          'Dancing', 'Technology', 'Sports', 'Pets',
+        ];
+        final interests = {...suggestions, ...state.profile.interests}.toList()..sort();
+        return Wrap(
+          spacing: 7,
+          runSpacing: 7,
+          children: interests.map((interest) => FilterChip(
+            label: Text(interest),
+            selected: state.profile.interests.contains(interest),
+            onSelected: (_) => context.read<ProfileBloc>().add(ProfileInterestToggled(interest)),
+            selectedColor: YouMateColors.blush,
+            side: BorderSide(
+              color: state.profile.interests.contains(interest)
+                  ? YouMateColors.primary
+                  : YouMateColors.border,
+            ),
+            labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+          )).toList(),
+        );
+      },
     ),
     const SizedBox(height: 20),
     const Text('Looking for', style: TextStyle(fontWeight: FontWeight.w800)),
