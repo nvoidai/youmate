@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:youmate/core/theme/app_theme.dart';
 import 'package:youmate/core/widgets/section_title.dart';
 import 'package:youmate/features/gifts/controller/gifts_bloc.dart';
@@ -59,16 +60,27 @@ class GiftsPage extends StatelessWidget {
             const SizedBox(height: 16),
             SectionTitle(state.category == 'All' ? 'Under ₹1,000' : state.category, action: '${visible.length} picks'),
             const SizedBox(height: 10),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: visible.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: .77),
-              itemBuilder: (context, index) => _GiftCard(
-                gift: visible[index],
-                onTap: () => _openGiftDetail(context, visible[index]),
+            if (state.isLoading)
+              const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator(color: YouMateColors.primary)),
+              )
+            else if (visible.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No active gifts are available right now.', textAlign: TextAlign.center),
+              )
+            else
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: visible.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: .77),
+                itemBuilder: (context, index) => _GiftCard(
+                  gift: visible[index],
+                  onTap: () => _openGiftDetail(context, visible[index]),
+                ),
               ),
-            ),
             const SizedBox(height: 14),
             const Text('Affiliate links: YouMate may earn a commission if you buy. Price and stock are provided by the merchant and can change.', style: TextStyle(color: YouMateColors.muted, fontSize: 11, height: 1.4)),
           ],
@@ -95,7 +107,16 @@ class GiftsPage extends StatelessWidget {
                 color: gift.color.withValues(alpha: .18),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Icon(gift.icon, color: gift.color, size: 60),
+              child: gift.imageUrl == null
+                  ? Icon(gift.icon, color: gift.color, size: 60)
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.network(
+                        gift.imageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Icon(gift.icon, color: gift.color, size: 60),
+                      ),
+                    ),
             ),
             const SizedBox(height: 14),
             Text(gift.name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
@@ -109,11 +130,21 @@ class GiftsPage extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Connect a merchant affiliate URL to enable shopping.')),
-                  );
+                  final bloc = context.read<GiftsBloc>();
+                  final trackedUrl = await bloc.trackGiftClick(gift.id);
+                  final destination = trackedUrl?.isNotEmpty == true
+                      ? trackedUrl
+                      : gift.productUrl;
+                  final uri = Uri.tryParse(destination ?? '');
+                  if (uri != null && uri.hasScheme && await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  } else if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('This gift does not have an active merchant link yet.')),
+                    );
+                  }
                 },
                 child: const Text('Shop at merchant'),
               ),
@@ -131,5 +162,5 @@ class _GiftCard extends StatelessWidget {
   final GiftModel gift;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Material(color: Colors.white, borderRadius: BorderRadius.circular(18), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18), child: Padding(padding: const EdgeInsets.all(11), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Container(width: double.infinity, decoration: BoxDecoration(color: gift.color.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)), child: Icon(gift.icon, color: gift.color, size: 46))), const SizedBox(height: 9), Text(gift.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(gift.price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: YouMateColors.primary)), const SizedBox(height: 3), Text('Merchant site', style: const TextStyle(fontSize: 10, color: YouMateColors.muted))]))));
+  Widget build(BuildContext context) => Material(color: Colors.white, borderRadius: BorderRadius.circular(18), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18), child: Padding(padding: const EdgeInsets.all(11), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Container(width: double.infinity, decoration: BoxDecoration(color: gift.color.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)), child: Icon(gift.icon, color: gift.color, size: 46))), const SizedBox(height: 9), Text(gift.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(gift.price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: YouMateColors.primary)), const SizedBox(height: 3), Text(gift.merchant, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: YouMateColors.muted))]))));
 }
