@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'controller/app_navigation_bloc.dart';
 import '../core/location/location_service.dart';
 import '../core/network/youmate_api.dart';
 import '../features/auth/controller/auth_bloc.dart';
@@ -41,6 +42,7 @@ class AuthGate extends StatelessWidget {
       // the next account's in-memory state.
       return MultiBlocProvider(
         providers: [
+          BlocProvider(create: (_) => AppNavigationBloc()),
           BlocProvider(create: (_) => DiscoverBloc(api: api)..add(const DiscoverLoadRequested())),
           BlocProvider(create: (_) => GiftsBloc(api: api)..add(const GiftsLoadRequested())),
           BlocProvider(create: (_) => IdeasBloc(api: api)..add(const IdeasLoadRequested())),
