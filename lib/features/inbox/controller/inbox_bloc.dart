@@ -49,6 +49,7 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
       emit(state.copyWith(
         conversations: conversations,
         datePlans: plans,
+        currentUserId: int.tryParse(currentUserId ?? ''),
         isLoading: false,
         clearError: true,
       ));
