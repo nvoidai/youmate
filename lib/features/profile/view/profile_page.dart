@@ -124,6 +124,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _name = TextEditingController();
   final _about = TextEditingController();
   final _job = TextEditingController();
+  DateTime? _dateOfBirth;
 
   @override
   void initState() {
@@ -132,6 +133,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _name.text = profile.name;
     _about.text = profile.about;
     _job.text = profile.jobTitle;
+    _dateOfBirth = profile.dateOfBirth;
   }
 
   @override
@@ -162,7 +164,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ],
     ),
     const SizedBox(height: 20),
-    _field('Name', _name), _field('Job title', _job), _field('About me', _about, maxLines: 4),
+    _field('Name', _name),
+    const SizedBox(height: 8),
+    _dateOfBirthPicker(context),
+    const SizedBox(height: 14),
+    _field('Job title', _job),
+    _field('About me', _about, maxLines: 4),
     const SizedBox(height: 7),
     const Text('Interests', style: TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 9),
     BlocBuilder<ProfileBloc, ProfileState>(
@@ -188,10 +195,65 @@ class _EditProfilePageState extends State<EditProfilePage> {
       bloc.add(ProfileFieldChanged(field: 'name', value: _name.text));
       bloc.add(ProfileFieldChanged(field: 'jobTitle', value: _job.text));
       bloc.add(ProfileFieldChanged(field: 'about', value: _about.text));
+      if (_dateOfBirth != null) {
+        bloc.add(ProfileFieldChanged(
+          field: 'dateOfBirth',
+          value: _dateOfBirth!.toIso8601String().split('T').first,
+        ));
+      }
       bloc.add(const ProfileSaveRequested());
       Navigator.pop(context);
     }, child: const Text('Save changes')),
   ]));
+
+  Widget _dateOfBirthPicker(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text('Date of birth (18+ only)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 7),
+      InkWell(
+        onTap: () async {
+          final today = DateTime.now();
+          final latestAllowed = DateTime(today.year - 18, today.month, today.day);
+          final picked = await showDatePicker(
+            context: context,
+            initialDate: _dateOfBirth ?? DateTime(today.year - 25, today.month, today.day),
+            firstDate: DateTime(today.year - 100),
+            lastDate: latestAllowed,
+          );
+          if (picked != null) setState(() => _dateOfBirth = picked);
+        },
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: YouMateColors.border),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.cake_outlined, color: YouMateColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _dateOfBirth == null
+                      ? 'Select your date of birth'
+                      : '${_dateOfBirth!.day}/${_dateOfBirth!.month}/${_dateOfBirth!.year}',
+                  style: TextStyle(
+                    color: _dateOfBirth == null ? YouMateColors.muted : YouMateColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Icon(Icons.calendar_month_rounded, color: YouMateColors.muted),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 
   Widget _field(String label, TextEditingController controller, {int maxLines = 1}) => Padding(padding: const EdgeInsets.only(bottom: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)), const SizedBox(height: 7), TextField(controller: controller, maxLines: maxLines)]));
 }
