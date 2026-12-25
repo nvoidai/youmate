@@ -183,24 +183,7 @@ class DiscoverPage extends StatelessWidget {
   }
 
   void _showFilters(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: YouMateColors.background,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 30),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const SectionTitle('Discovery filters'),
-          const SizedBox(height: 8),
-          const Text('Age range · 24–32'),
-          const SizedBox(height: 14),
-          const Text('Maximum distance · 15 km'),
-          const SizedBox(height: 14),
-          const Text('Your exact location is never shown to other members.'),
-          const SizedBox(height: 18),
-          SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))),
-        ]),
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const PreferencesPage()),
     );
-  }
-}
+  }}
