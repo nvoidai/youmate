@@ -77,12 +77,25 @@ class InboxPage extends StatelessWidget {
                       )).toList(),
                     )
                   : ListView(
-                      children: const [
-                        _DatePlanRow(name: 'Aanya', venue: 'Brew Lane Café', detail: 'Sunday · 5:00 PM', status: 'Awaiting confirmation', color: Color(0xFFFFF3D6)),
-                        _DatePlanRow(name: 'Riya', venue: 'Page & Pour', detail: 'Saturday · 6:30 PM', status: 'Accepted', color: YouMateColors.greenSoft),
-                        _DatePlanRow(name: 'Kabir', venue: 'Open-mic night', detail: 'Plan draft · No date yet', status: 'Draft', color: Color(0xFFEEF0FF)),
-                      ],
+                      children: state.datePlans.map((plan) {
+                        final scheduled = DateTime.tryParse((plan['scheduled_at'] ?? '').toString())?.toLocal();
+                        final name = (plan['invited_user_name'] ?? plan['created_by_name'] ?? 'Your match').toString();
+                        final venue = (plan['place_name'] ?? plan['title'] ?? 'Date plan').toString();
+                        final detail = scheduled == null
+                            ? 'Time not set'
+                            : '${scheduled.day}/${scheduled.month}/${scheduled.year} · ${scheduled.hour.toString().padLeft(2, '0')}:${scheduled.minute.toString().padLeft(2, '0')}';
+                        final status = (plan['status'] ?? 'PENDING').toString();
+                        return _DatePlanRow(
+                          datePlanId: (plan['id'] as num).toInt(),
+                          name: name,
+                          venue: venue,
+                          detail: detail,
+                          status: status,
+                          color: status == 'ACCEPTED' ? YouMateColors.greenSoft : const Color(0xFFFFF3D6),
+                        );
+                      }).toList(),
                     ),
+
             ),
           ],
         ),
