@@ -80,7 +80,6 @@ class ProfilePage extends StatelessWidget {
             ]),
             const SizedBox(height: 16),
             _menuItem(context, Icons.bookmark_border_rounded, 'Saved places', 'Your date-friendly spots', () => _open(context, const SavedPlacesPage())),
-            _menuItem(context, Icons.card_giftcard_rounded, 'Saved gifts', 'Gifts you bookmarked', () => _notReady(context, 'Saved gifts')),
             _menuItem(context, Icons.event_available_rounded, 'Date plans', 'Upcoming and previous plans', () {
               context.read<InboxBloc>().add(const InboxTabSelected(InboxTab.datePlans));
               _open(context, const InboxPage());
@@ -381,13 +380,25 @@ class PreferencesPage extends StatelessWidget {
                 side: BorderSide(color: preferences.showMe == value ? YouMateColors.primary : YouMateColors.border),
               )).toList(),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: preferences.showDistanceAsRange,
-              activeColor: YouMateColors.primary,
-              onChanged: (value) => context.read<ProfileBloc>().add(ProfileDistanceRangeToggled(value)),
-              title: const Text('Show my distance as a range', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-              subtitle: const Text('Never show your exact location', style: TextStyle(fontSize: 11, color: YouMateColors.muted)),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.shield_outlined, color: YouMateColors.primary),
+                  SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      'Your exact GPS coordinates are not shown to other members. Discovery uses distance-based matching.',
+                      style: TextStyle(fontSize: 12, height: 1.4, color: YouMateColors.muted),
+                    ),
+                  ),
+                ],
+              ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -399,11 +410,19 @@ class PreferencesPage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             ElevatedButton(
-              onPressed: () {
-                context.read<ProfileBloc>().add(const ProfilePreferencesSaveRequested());
-                Navigator.pop(context);
-              },
-              child: const Text('Save'),
+              onPressed: state.isSaving
+                  ? null
+                  : () {
+                      context.read<ProfileBloc>().add(const ProfilePreferencesSaveRequested());
+                      Navigator.pop(context);
+                    },
+              child: state.isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save'),
             ),
           ],
         );
@@ -448,21 +467,12 @@ class SafetyCenterPage extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 14),
-          SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 13),
-            tileColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-            value: state.preferences.shareLocation,
-            activeColor: YouMateColors.primary,
-            onChanged: (value) => context.read<ProfileBloc>().add(ProfileLocationSharingChanged(value)),
-            title: const Text('Share location with members', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            subtitle: const Text('Off by default. Your exact location is never displayed publicly.', style: TextStyle(fontSize: 11, color: YouMateColors.muted)),
-          ),
-          const SizedBox(height: 9),
           _safetyItem(context, Icons.block_rounded, 'Blocked people', 'Manage people you have blocked'),
-          _safetyItem(context, Icons.report_gmailerrorred_rounded, 'Report a profile', 'Report harassment, scams or unsafe behaviour'),
-          _safetyItem(context, Icons.lock_outline_rounded, 'Privacy controls', 'Review account and location visibility'),
-          _safetyItem(context, Icons.delete_outline_rounded, 'Delete account', 'Permanently request account deletion'),
+          const SizedBox(height: 8),
+          const Text(
+            'Report or block a member from their profile or chat. Location permission is only used to search for nearby places.',
+            style: TextStyle(color: YouMateColors.muted, fontSize: 12, height: 1.4),
+          ),
         ],
       ),
     ),
