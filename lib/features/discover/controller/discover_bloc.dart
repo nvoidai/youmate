@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/network/youmate_api.dart';
+import 'package:youmate/core/network/youmate_api.dart';
 import '../model/discovery_profile.dart';
 import 'discover_event.dart';
 import 'discover_state.dart';
