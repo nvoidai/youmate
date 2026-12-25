@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/network/youmate_api.dart';
+import 'package:youmate/core/network/youmate_api.dart';
 import '../model/inbox_models.dart';
 import 'inbox_event.dart';
 import 'inbox_state.dart';
