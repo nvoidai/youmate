@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class ProfileModel extends Equatable {
   const ProfileModel({
     this.name = '',
+    this.dateOfBirth,
     this.jobTitle = '',
     this.about = '',
     this.interests = const [],
@@ -13,11 +14,13 @@ class ProfileModel extends Equatable {
   });
 
   final String name, jobTitle, about, city, gender, relationshipGoal;
+  final DateTime? dateOfBirth;
   final List<String> interests;
   final bool isDiscoverable;
 
   ProfileModel copyWith({
     String? name,
+    DateTime? dateOfBirth,
     String? jobTitle,
     String? about,
     List<String>? interests,
@@ -27,6 +30,7 @@ class ProfileModel extends Equatable {
     bool? isDiscoverable,
   }) => ProfileModel(
     name: name ?? this.name,
+    dateOfBirth: dateOfBirth ?? this.dateOfBirth,
     jobTitle: jobTitle ?? this.jobTitle,
     about: about ?? this.about,
     interests: interests ?? this.interests,
@@ -38,7 +42,7 @@ class ProfileModel extends Equatable {
 
   @override
   List<Object?> get props => [
-    name, jobTitle, about, interests, city, gender, relationshipGoal, isDiscoverable,
+    name, dateOfBirth, jobTitle, about, interests, city, gender, relationshipGoal, isDiscoverable,
   ];
 }
 
