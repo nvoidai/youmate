@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:youmate/core/theme/app_theme.dart';
+import 'package:youmate/app/controller/app_navigation_bloc.dart';
+import 'package:youmate/app/controller/app_navigation_event.dart';
 import 'package:youmate/core/widgets/section_title.dart';
 import 'package:youmate/features/ideas/controller/ideas_bloc.dart';
 import 'package:youmate/features/ideas/controller/ideas_event.dart';
@@ -129,8 +131,42 @@ class IdeasPage extends StatelessWidget {
                 }).toList(),
                 onChanged: (value) => context.read<IdeasBloc>().add(DatePlanMatchSelected(value)),
               ),
-              const SizedBox(height: 10),
-              _sheetOption(Icons.place_rounded, 'Venue', 'Choose a café or restaurant in Places'),
+              const SizedBox(height: 12),
+              if (state.savedPlaces.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.place_outlined, color: YouMateColors.primary),
+                      const SizedBox(width: 9),
+                      const Expanded(
+                        child: Text('No saved venue yet. Save a café or restaurant from Places to attach it to this plan.', style: TextStyle(fontSize: 11, color: YouMateColors.muted)),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          hostContext.read<AppNavigationBloc>().add(const AppNavigationSelected(1));
+                        },
+                        child: const Text('Places'),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                DropdownButtonFormField<String>(
+                  value: state.selectedGooglePlaceId,
+                  decoration: const InputDecoration(
+                    labelText: 'Saved venue',
+                    prefixIcon: Icon(Icons.place_rounded),
+                  ),
+                  items: state.savedPlaces.map((place) {
+                    final id = (place['google_place_id'] ?? '').toString();
+                    final name = (place['place_name'] ?? 'Saved place').toString();
+                    return DropdownMenuItem<String>(value: id, child: Text(name, overflow: TextOverflow.ellipsis));
+                  }).toList(),
+                  onChanged: (value) => context.read<IdeasBloc>().add(DatePlanPlaceSelected(value)),
+                ),
               const SizedBox(height: 9),
               _sheetOption(Icons.auto_awesome_rounded, 'Activity', activity),
               const SizedBox(height: 9),
