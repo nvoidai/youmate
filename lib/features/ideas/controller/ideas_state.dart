@@ -12,6 +12,7 @@ class IdeasState extends Equatable {
     this.selectedMatchId,
     this.matches = const [],
     this.datePlans = const [],
+    this.offers = const [],
     this.isLoading = false,
     this.isSaving = false,
     this.planCreated = false,
@@ -26,6 +27,7 @@ class IdeasState extends Equatable {
   final int? selectedMatchId;
   final List<Map<String, dynamic>> matches;
   final List<Map<String, dynamic>> datePlans;
+  final List<Map<String, dynamic>> offers;
   final bool isLoading;
   final bool isSaving;
   final bool planCreated;
@@ -45,6 +47,7 @@ class IdeasState extends Equatable {
     bool clearSelectedMatch = false,
     List<Map<String, dynamic>>? matches,
     List<Map<String, dynamic>>? datePlans,
+    List<Map<String, dynamic>>? offers,
     bool? isLoading,
     bool? isSaving,
     bool? planCreated,
@@ -59,6 +62,7 @@ class IdeasState extends Equatable {
     selectedMatchId: clearSelectedMatch ? null : selectedMatchId ?? this.selectedMatchId,
     matches: matches ?? this.matches,
     datePlans: datePlans ?? this.datePlans,
+    offers: offers ?? this.offers,
     isLoading: isLoading ?? this.isLoading,
     isSaving: isSaving ?? this.isSaving,
     planCreated: planCreated ?? this.planCreated,
@@ -68,6 +72,6 @@ class IdeasState extends Equatable {
   @override
   List<Object?> get props => [
     category, ideas, selectedActivity, selectedDate, selectedTime, selectedMatchId,
-    matches, datePlans, isLoading, isSaving, planCreated, errorMessage,
+    matches, datePlans, offers, isLoading, isSaving, planCreated, errorMessage,
   ];
 }
