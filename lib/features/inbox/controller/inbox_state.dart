@@ -10,6 +10,7 @@ class InboxState extends Equatable {
     this.datePlans = const [],
     this.blockedUsers = const [],
     this.activeMatchId,
+    this.currentUserId,
     this.isLoading = false,
     this.errorMessage,
   });
@@ -21,6 +22,7 @@ class InboxState extends Equatable {
   final List<Map<String, dynamic>> datePlans;
   final List<Map<String, dynamic>> blockedUsers;
   final int? activeMatchId;
+  final int? currentUserId;
   final bool isLoading;
   final String? errorMessage;
 
@@ -40,6 +42,7 @@ class InboxState extends Equatable {
     List<Map<String, dynamic>>? datePlans,
     List<Map<String, dynamic>>? blockedUsers,
     int? activeMatchId,
+    int? currentUserId,
     bool clearActiveMatch = false,
     bool? isLoading,
     String? errorMessage,
@@ -52,6 +55,7 @@ class InboxState extends Equatable {
     datePlans: datePlans ?? this.datePlans,
     blockedUsers: blockedUsers ?? this.blockedUsers,
     activeMatchId: clearActiveMatch ? null : activeMatchId ?? this.activeMatchId,
+    currentUserId: currentUserId ?? this.currentUserId,
     isLoading: isLoading ?? this.isLoading,
     errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
@@ -59,6 +63,6 @@ class InboxState extends Equatable {
   @override
   List<Object?> get props => [
     tab, searchQuery, messages, conversations, datePlans, blockedUsers,
-    activeMatchId, isLoading, errorMessage,
+    activeMatchId, currentUserId, isLoading, errorMessage,
   ];
 }
