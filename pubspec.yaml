@@ -13,6 +13,7 @@ dependencies:
   equatable:
   bloc:
   dio:
+  flutter_secure_storage: ^9.2.4
   geolocator:
   google_maps_flutter:
   url_launcher:
