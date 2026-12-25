@@ -7,6 +7,9 @@ import 'inbox_state.dart';
 class InboxBloc extends Bloc<InboxEvent, InboxState> {
   InboxBloc({required YouMateApi api}) : _api = api, super(const InboxState()) {
     on<InboxLoadRequested>(_load);
+    on<BlockedPeopleLoadRequested>(_loadBlockedPeople);
+    on<UnblockPersonRequested>(_unblockPerson);
+    on<UnmatchRequested>(_unmatch);
     on<InboxTabSelected>((event, emit) => emit(state.copyWith(tab: event.tab)));
     on<InboxSearchChanged>((event, emit) => emit(state.copyWith(searchQuery: event.query)));
     on<ConversationOpened>(_openConversation);
@@ -65,6 +68,15 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
   Future<void> _loadMessages(int matchId, Emitter<InboxState> emit, String? userId) async {
     final rows = await _api.messages(matchId: matchId, size: 50);
     final currentId = int.tryParse(userId ?? '');
+    final unreadIncoming = rows.where((row) =>
+      (row['read_at'] == null) &&
+      currentId != null &&
+      (row['sender_user_id'] as num?)?.toInt() != currentId &&
+      (row['id'] as num?) != null,
+    ).toList(growable: false);
+    await Future.wait(unreadIncoming.map((row) =>
+      _api.markMessageRead((row['id'] as num).toInt()),
+    ));
     final ordered = rows.reversed.map((row) => ChatMessage(
       id: (row['id'] as num?)?.toInt(),
       text: (row['body'] ?? '').toString(),
@@ -81,6 +93,42 @@ class InboxBloc extends Bloc<InboxEvent, InboxState> {
       final userId = await _api.sessionStore.userId;
       await _loadMessages(event.matchId, emit, userId);
       await _load(InboxLoadRequested(), emit);
+    } catch (error) {
+      emit(state.copyWith(errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _loadBlockedPeople(
+    BlockedPeopleLoadRequested event,
+    Emitter<InboxState> emit,
+  ) async {
+    emit(state.copyWith(isLoading: true, clearError: true));
+    try {
+      final blocked = await _api.blocks();
+      emit(state.copyWith(blockedUsers: blocked, isLoading: false, clearError: true));
+    } catch (error) {
+      emit(state.copyWith(isLoading: false, errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _unblockPerson(
+    UnblockPersonRequested event,
+    Emitter<InboxState> emit,
+  ) async {
+    try {
+      await _api.unblock(event.userId);
+      final blocked = await _api.blocks();
+      emit(state.copyWith(blockedUsers: blocked, clearError: true));
+    } catch (error) {
+      emit(state.copyWith(errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _unmatch(UnmatchRequested event, Emitter<InboxState> emit) async {
+    try {
+      await _api.unmatch(event.matchId);
+      emit(state.copyWith(clearActiveMatch: true, messages: const []));
+      await _load(const InboxLoadRequested(), emit);
     } catch (error) {
       emit(state.copyWith(errorMessage: _message(error)));
     }
