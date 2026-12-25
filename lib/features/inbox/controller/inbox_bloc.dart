@@ -1,16 +1,133 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/network/youmate_api.dart';
 import '../model/inbox_models.dart';
 import 'inbox_event.dart';
 import 'inbox_state.dart';
 
 class InboxBloc extends Bloc<InboxEvent, InboxState> {
-  InboxBloc() : super(const InboxState()) {
+  InboxBloc({required YouMateApi api}) : _api = api, super(const InboxState()) {
+    on<InboxLoadRequested>(_load);
     on<InboxTabSelected>((event, emit) => emit(state.copyWith(tab: event.tab)));
     on<InboxSearchChanged>((event, emit) => emit(state.copyWith(searchQuery: event.query)));
-    on<ChatMessageSent>((event, emit) {
-      final text = event.text.trim();
-      if (text.isEmpty) return;
-      emit(state.copyWith(messages: [...state.messages, ChatMessage(text: text, isMine: true)]));
-    });
+    on<ConversationOpened>(_openConversation);
+    on<ChatMessageSent>(_sendMessage);
+    on<InboxBlockUserRequested>(_blockUser);
+    on<InboxReportUserRequested>(_reportUser);
+    on<DatePlanResponseRequested>(_respondToPlan);
+  }
+
+  final YouMateApi _api;
+
+  Future<void> _load(InboxLoadRequested event, Emitter<InboxState> emit) async {
+    emit(state.copyWith(isLoading: true, clearError: true));
+    try {
+      final results = await Future.wait([_api.matches(), _api.datePlans()]);
+      final currentUserId = await _api.sessionStore.userId;
+      final matches = (results[0] as List<Map<String, dynamic>>);
+      final plans = (results[1] as List<Map<String, dynamic>>);
+      final conversations = matches.map((item) {
+        final name = (item['name'] ?? 'YouMate member').toString();
+        final preview = (item['last_message'] ?? 'You matched. Say hello!').toString();
+        return InboxConversation(
+          matchId: (item['match_id'] as num).toInt(),
+          userId: (item['user_id'] as num).toInt(),
+          name: name,
+          initial: name.isEmpty ? 'Y' : name.substring(0, 1).toUpperCase(),
+          preview: preview,
+          time: _relativeTime(item['last_message_at'] ?? item['matched_at']),
+          variant: (item['user_id'] as num).toInt() % 4,
+        );
+      }).toList(growable: false);
+      emit(state.copyWith(
+        conversations: conversations,
+        datePlans: plans,
+        isLoading: false,
+        clearError: true,
+      ));
+      if (state.activeMatchId != null) {
+        await _loadMessages(state.activeMatchId!, emit, currentUserId);
+      }
+    } catch (error) {
+      emit(state.copyWith(isLoading: false, errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _openConversation(ConversationOpened event, Emitter<InboxState> emit) async {
+    emit(state.copyWith(isLoading: true, activeMatchId: event.matchId, clearError: true));
+    try {
+      final currentUserId = await _api.sessionStore.userId;
+      await _loadMessages(event.matchId, emit, currentUserId);
+    } catch (error) {
+      emit(state.copyWith(isLoading: false, errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _loadMessages(int matchId, Emitter<InboxState> emit, String? userId) async {
+    final rows = await _api.messages(matchId: matchId, size: 50);
+    final currentId = int.tryParse(userId ?? '');
+    final ordered = rows.reversed.map((row) => ChatMessage(
+      id: (row['id'] as num?)?.toInt(),
+      text: (row['body'] ?? '').toString(),
+      isMine: currentId != null && (row['sender_user_id'] as num?)?.toInt() == currentId,
+    )).toList(growable: false);
+    emit(state.copyWith(messages: ordered, isLoading: false, activeMatchId: matchId, clearError: true));
+  }
+
+  Future<void> _sendMessage(ChatMessageSent event, Emitter<InboxState> emit) async {
+    final text = event.text.trim();
+    if (text.isEmpty) return;
+    try {
+      await _api.sendMessage(matchId: event.matchId, body: text);
+      final userId = await _api.sessionStore.userId;
+      await _loadMessages(event.matchId, emit, userId);
+      await _load(InboxLoadRequested(), emit);
+    } catch (error) {
+      emit(state.copyWith(errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _blockUser(InboxBlockUserRequested event, Emitter<InboxState> emit) async {
+    try {
+      await _api.block(event.userId);
+      await _load(InboxLoadRequested(), emit);
+    } catch (error) {
+      emit(state.copyWith(errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _reportUser(InboxReportUserRequested event, Emitter<InboxState> emit) async {
+    try {
+      await _api.report(reportedUserId: event.userId, category: 'INAPPROPRIATE_BEHAVIOUR');
+      emit(state.copyWith(errorMessage: 'Report submitted.'));
+    } catch (error) {
+      emit(state.copyWith(errorMessage: _message(error)));
+    }
+  }
+
+  Future<void> _respondToPlan(DatePlanResponseRequested event, Emitter<InboxState> emit) async {
+    try {
+      await _api.respondToDatePlan(event.datePlanId, event.response);
+      await _load(InboxLoadRequested(), emit);
+    } catch (error) {
+      emit(state.copyWith(errorMessage: _message(error)));
+    }
+  }
+
+  String _relativeTime(dynamic raw) {
+    final date = DateTime.tryParse((raw ?? '').toString());
+    if (date == null) return '';
+    final difference = DateTime.now().difference(date.toLocal());
+    if (difference.inMinutes < 1) return 'now';
+    if (difference.inHours < 1) return '${difference.inMinutes}m';
+    if (difference.inDays < 1) return '${difference.inHours}h';
+    return '${difference.inDays}d';
+  }
+
+  String _message(Object error) {
+    final text = error.toString();
+    if (text.contains('SocketException') || text.contains('Failed host lookup')) {
+      return 'Could not connect to your inbox. Check your connection and try again.';
+    }
+    return text.replaceFirst('Exception: ', '');
   }
 }
