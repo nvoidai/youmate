@@ -160,8 +160,9 @@ class YouMateApi {
         data: {'photoUrl': photoUrl, if (caption != null) 'caption': caption},
       )).data);
 
-  Future<void> deleteProfilePhoto(int photoId) async =>
-      _profile.delete<dynamic>('dating/profile/photos/$photoId');
+  Future<void> deleteProfilePhoto(int photoId) async {
+    await _profile.delete<dynamic>('dating/profile/photos/$photoId');
+  }
 
   Future<JsonMap> swipe({required int targetUserId, required String action}) async =>
       _asMap((await _communication.post<dynamic>(
@@ -274,10 +275,11 @@ class YouMateApi {
         },
       )).data);
 
-  Future<void> removeSavedPlace(String googlePlaceId) async =>
-      _workspace.delete<dynamic>(
-        'dating/places/saved/${Uri.encodeComponent(googlePlaceId)}',
-      );
+  Future<void> removeSavedPlace(String googlePlaceId) async {
+    await _workspace.delete<dynamic>(
+      'dating/places/saved/${Uri.encodeComponent(googlePlaceId)}',
+    );
+  }
 
   Future<List<JsonMap>> gifts({String? category}) async =>
       _asMapList((await _workspace.get<dynamic>(
