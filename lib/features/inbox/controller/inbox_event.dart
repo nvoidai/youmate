@@ -11,6 +11,24 @@ class InboxLoadRequested extends InboxEvent {
   const InboxLoadRequested();
 }
 
+class BlockedPeopleLoadRequested extends InboxEvent {
+  const BlockedPeopleLoadRequested();
+}
+
+class UnblockPersonRequested extends InboxEvent {
+  const UnblockPersonRequested(this.userId);
+  final int userId;
+  @override
+  List<Object?> get props => [userId];
+}
+
+class UnmatchRequested extends InboxEvent {
+  const UnmatchRequested(this.matchId);
+  final int matchId;
+  @override
+  List<Object?> get props => [matchId];
+}
+
 class InboxTabSelected extends InboxEvent {
   const InboxTabSelected(this.tab);
   final InboxTab tab;
