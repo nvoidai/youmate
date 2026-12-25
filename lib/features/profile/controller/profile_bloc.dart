@@ -62,6 +62,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       emit(state.copyWith(
         profile: ProfileModel(
           name: (data['name'] ?? '').toString(),
+          dateOfBirth: DateTime.tryParse((data['dob'] ?? '').toString()),
           jobTitle: (data['occupation'] ?? '').toString(),
           about: (data['about_me'] ?? '').toString(),
           interests: _stringList(data['interests']),
@@ -89,17 +90,25 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     emit(state.copyWith(isSaving: true, clearError: true, clearSaveSucceeded: true));
     try {
       final profile = state.profile;
-      await _api.updateMyProfile({
-        'name': profile.name,
-        'occupation': profile.jobTitle,
-        'aboutMe': profile.about,
-        'headline': profile.jobTitle,
-        'city': profile.city,
-        'gender': profile.gender,
-        'relationshipGoal': profile.relationshipGoal,
+      final request = <String, dynamic>{
         'interests': profile.interests,
         'isDiscoverable': profile.isDiscoverable,
-      });
+      };
+      if (profile.name.trim().isNotEmpty) request['name'] = profile.name.trim();
+      if (profile.dateOfBirth != null) {
+        request['dateOfBirth'] = profile.dateOfBirth!.toIso8601String().split('T').first;
+      }
+      if (profile.jobTitle.trim().isNotEmpty) {
+        request['occupation'] = profile.jobTitle.trim();
+        request['headline'] = profile.jobTitle.trim();
+      }
+      if (profile.about.trim().isNotEmpty) request['aboutMe'] = profile.about.trim();
+      if (profile.city.trim().isNotEmpty) request['city'] = profile.city.trim();
+      if (profile.gender.trim().isNotEmpty) request['gender'] = profile.gender.trim();
+      if (profile.relationshipGoal.trim().isNotEmpty) {
+        request['relationshipGoal'] = profile.relationshipGoal.trim();
+      }
+      await _api.updateMyProfile(request);
       emit(state.copyWith(isSaving: false, saveSucceeded: true, clearError: true));
     } catch (error) {
       emit(state.copyWith(isSaving: false, errorMessage: _message(error)));
