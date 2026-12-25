@@ -168,27 +168,90 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Edit profile')), body: ListView(padding: const EdgeInsets.all(20), children: [
-    const Text('Main photo', style: TextStyle(fontWeight: FontWeight.w800)),
+    const Text('Profile photos', style: TextStyle(fontWeight: FontWeight.w800)),
+    const SizedBox(height: 4),
+    const Text(
+      'Add a publicly accessible image URL. File uploads are not provided by the current profile API.',
+      style: TextStyle(color: YouMateColors.muted, fontSize: 11),
+    ),
     const SizedBox(height: 10),
-    Row(
-      children: [
-        for (var i = 0; i < 4; i++)
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              height: 92,
-              decoration: BoxDecoration(
-                color: i == 0 ? YouMateColors.blush : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: YouMateColors.border),
-              ),
-              child: Icon(
-                i == 0 ? Icons.add_a_photo_outlined : Icons.add_rounded,
-                color: YouMateColors.primary,
+    BlocBuilder<ProfileBloc, ProfileState>(
+      buildWhen: (previous, current) => previous.profile.photos != current.profile.photos,
+      builder: (context, state) => SizedBox(
+        height: 100,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            ...state.profile.photos.map((photo) {
+              final photoId = (photo['id'] as num?)?.toInt();
+              final photoUrl = (photo['photo_url'] ?? '').toString();
+              return Container(
+                width: 82,
+                height: 92,
+                margin: const EdgeInsets.only(right: 8),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: YouMateColors.border),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.network(
+                      photoUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
+                    ),
+                    if (photoId != null)
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: IconButton(
+                          visualDensity: VisualDensity.compact,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.black54,
+                            foregroundColor: Colors.white,
+                          ),
+                          tooltip: 'Delete photo',
+                          onPressed: () => context.read<ProfileBloc>().add(ProfilePhotoDeleted(photoId)),
+                          icon: const Icon(Icons.close_rounded, size: 16),
+                        ),
+                      ),
+                    if (photo['is_primary'] == true)
+                      const Positioned(
+                        left: 4,
+                        bottom: 4,
+                        child: Icon(Icons.star_rounded, color: Colors.amber, size: 18),
+                      ),
+                  ],
+                ),
+              );
+            }),
+            InkWell(
+              onTap: () => _addPhoto(context),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                width: 82,
+                height: 92,
+                decoration: BoxDecoration(
+                  color: YouMateColors.blush,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: YouMateColors.border),
+                ),
+                child: const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.add_a_photo_outlined, color: YouMateColors.primary),
+                    SizedBox(height: 4),
+                    Text('Add URL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+                  ],
+                ),
               ),
             ),
-          ),
-      ],
+          ],
+        ),
+      ),
     ),
     const SizedBox(height: 20),
     _field('Name', _name),
@@ -278,6 +341,37 @@ class _EditProfilePageState extends State<EditProfilePage> {
       Navigator.pop(context);
     }, child: const Text('Save changes')),
   ]));
+
+  Future<void> _addPhoto(BuildContext context) async {
+    final controller = TextEditingController();
+    final url = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add profile photo'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(
+            labelText: 'Image URL',
+            hintText: 'https://example.com/photo.jpg',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Add photo'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || url == null || url.isEmpty) return;
+    context.read<ProfileBloc>().add(ProfilePhotoAdded(url));
+  }
 
   Widget _dateOfBirthPicker(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
