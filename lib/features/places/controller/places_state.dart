@@ -14,6 +14,8 @@ class PlacesState extends Equatable {
     this.openNowOnly = false,
     this.mapMode = false,
     this.location,
+    this.savedPlaces = const [],
+    this.savedPlacesLoading = false,
     this.errorMessage,
   });
 
@@ -25,6 +27,8 @@ class PlacesState extends Equatable {
   final bool openNowOnly;
   final bool mapMode;
   final GeoPoint? location;
+  final List<Map<String, dynamic>> savedPlaces;
+  final bool savedPlacesLoading;
   final String? errorMessage;
 
   List<Place> get visiblePlaces =>
@@ -39,6 +43,8 @@ class PlacesState extends Equatable {
     bool? openNowOnly,
     bool? mapMode,
     GeoPoint? location,
+    List<Map<String, dynamic>>? savedPlaces,
+    bool? savedPlacesLoading,
     String? errorMessage,
     bool clearError = false,
   }) => PlacesState(
@@ -50,12 +56,14 @@ class PlacesState extends Equatable {
     openNowOnly: openNowOnly ?? this.openNowOnly,
     mapMode: mapMode ?? this.mapMode,
     location: location ?? this.location,
+    savedPlaces: savedPlaces ?? this.savedPlaces,
+    savedPlacesLoading: savedPlacesLoading ?? this.savedPlacesLoading,
     errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
 
   @override
   List<Object?> get props => [
     status, places, category, query, radiusMeters, openNowOnly, mapMode,
-    location?.latitude, location?.longitude, errorMessage,
+    location?.latitude, location?.longitude, savedPlaces, savedPlacesLoading, errorMessage,
   ];
 }
