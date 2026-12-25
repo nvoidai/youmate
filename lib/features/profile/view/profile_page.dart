@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:youmate/core/theme/app_theme.dart';
 import 'package:youmate/core/widgets/avatar_badge.dart';
-import 'package:youmate/features/auth/view/auth_pages.dart';
+import 'package:youmate/features/auth/controller/auth_bloc.dart';
+import 'package:youmate/features/auth/controller/auth_event.dart';
 import 'package:youmate/features/profile/controller/profile_bloc.dart';
 import 'package:youmate/features/profile/controller/profile_event.dart';
 import 'package:youmate/features/profile/controller/profile_state.dart';
@@ -31,9 +32,9 @@ class ProfilePage extends StatelessWidget {
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${profile.name}, 27', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                    Text(profile.name.isEmpty ? 'Your profile' : profile.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                     const SizedBox(height: 4),
-                    Text('${profile.jobTitle} · Verified', style: const TextStyle(color: YouMateColors.muted, fontSize: 12)),
+                    Text(profile.jobTitle.isEmpty ? 'Add your occupation' : profile.jobTitle, style: const TextStyle(color: YouMateColors.muted, fontSize: 12)),
                     const SizedBox(height: 7),
                     const Text('Profile 80% complete', style: TextStyle(color: YouMateColors.green, fontWeight: FontWeight.w700, fontSize: 11)),
                   ],
@@ -77,7 +78,7 @@ class ProfilePage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: () => _open(context, const WelcomePage()),
+              onPressed: () => context.read<AuthBloc>().add(const AuthSignedOut()),
               icon: const Icon(Icons.logout_rounded),
               label: const Text('Sign out'),
             ),
@@ -186,8 +187,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       bloc.add(ProfileFieldChanged(field: 'name', value: _name.text));
       bloc.add(ProfileFieldChanged(field: 'jobTitle', value: _job.text));
       bloc.add(ProfileFieldChanged(field: 'about', value: _about.text));
+      bloc.add(const ProfileSaveRequested());
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile changes saved locally in this UI demo.')));
     }, child: const Text('Save changes')),
   ]));
 
@@ -262,8 +263,8 @@ class PreferencesPage extends StatelessWidget {
             const SizedBox(height: 18),
             ElevatedButton(
               onPressed: () {
+                context.read<ProfileBloc>().add(const ProfilePreferencesSaveRequested());
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Preferences saved locally.')));
               },
               child: const Text('Save'),
             ),
@@ -360,9 +361,9 @@ class ProfilePreviewPage extends StatelessWidget {
               size: 112,
             ),
             const SizedBox(height: 14),
-            Text('${profile.name}, 27', textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+            Text(profile.name.isEmpty ? 'Your profile' : profile.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
             const SizedBox(height: 5),
-            Text('${profile.jobTitle} · Verified', textAlign: TextAlign.center, style: const TextStyle(color: YouMateColors.muted)),
+            Text(profile.jobTitle, textAlign: TextAlign.center, style: const TextStyle(color: YouMateColors.muted)),
             const SizedBox(height: 18),
             const Text('About', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
