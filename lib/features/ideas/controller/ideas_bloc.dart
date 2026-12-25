@@ -43,15 +43,29 @@ class IdeasBloc extends Bloc<IdeasEvent, IdeasState> {
       final plans = values[1] as List<Map<String, dynamic>>;
       final offers = values[2] as List<Map<String, dynamic>>;
       final savedPlaces = values[3] as List<Map<String, dynamic>>;
+      final selectedGooglePlaceId = savedPlaces.any(
+        (place) => place['google_place_id']?.toString() == state.selectedGooglePlaceId,
+      )
+          ? state.selectedGooglePlaceId
+          : savedPlaces.isEmpty
+              ? null
+              : savedPlaces.first['google_place_id']?.toString();
+      final selectedMatchId = matches.any(
+        (match) => (match['match_id'] as num?)?.toInt() == state.selectedMatchId,
+      )
+          ? state.selectedMatchId
+          : matches.isEmpty
+              ? null
+              : (matches.first['match_id'] as num).toInt();
       emit(state.copyWith(
         matches: matches,
         datePlans: plans,
         offers: offers,
         savedPlaces: savedPlaces,
-        selectedGooglePlaceId: state.selectedGooglePlaceId ??
-            (savedPlaces.isEmpty ? null : savedPlaces.first['google_place_id']?.toString()),
-        selectedMatchId: state.selectedMatchId ??
-            (matches.isEmpty ? null : (matches.first['match_id'] as num).toInt()),
+        selectedGooglePlaceId: selectedGooglePlaceId,
+        clearSelectedPlace: selectedGooglePlaceId == null,
+        selectedMatchId: selectedMatchId,
+        clearSelectedMatch: selectedMatchId == null,
         isLoading: false,
         clearError: true,
       ));
@@ -77,10 +91,13 @@ class IdeasBloc extends Bloc<IdeasEvent, IdeasState> {
     }
     emit(state.copyWith(isSaving: true, planCreated: false, clearError: true));
     try {
-      final selectedPlace = state.savedPlaces.cast<Map<String, dynamic>?>().firstWhere(
-        (place) => place?['google_place_id']?.toString() == state.selectedGooglePlaceId,
-        orElse: () => null,
-      );
+      Map<String, dynamic>? selectedPlace;
+      for (final place in state.savedPlaces) {
+        if (place['google_place_id']?.toString() == state.selectedGooglePlaceId) {
+          selectedPlace = place;
+          break;
+        }
+      }
       await _api.createDatePlan(
         matchId: matchId,
         title: state.selectedActivity == 'Choose an activity'
