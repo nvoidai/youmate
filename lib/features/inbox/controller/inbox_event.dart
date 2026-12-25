@@ -72,6 +72,13 @@ class InboxReportUserRequested extends InboxEvent {
   List<Object?> get props => [userId];
 }
 
+class DatePlanCancelRequested extends InboxEvent {
+  const DatePlanCancelRequested(this.datePlanId);
+  final int datePlanId;
+  @override
+  List<Object?> get props => [datePlanId];
+}
+
 class DatePlanResponseRequested extends InboxEvent {
   const DatePlanResponseRequested({required this.datePlanId, required this.response});
   final int datePlanId;
