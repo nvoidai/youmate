@@ -14,6 +14,7 @@ class SessionStore {
 
   Future<String?> get accessToken => _storage.read(key: _accessTokenKey);
   Future<String?> get refreshToken => _storage.read(key: _refreshTokenKey);
+  Future<String?> get userId => _storage.read(key: _userIdKey);
   Future<bool> get hasSession async => (await accessToken)?.isNotEmpty == true;
 
   Future<void> saveSession(Map<String, dynamic> auth) async {
