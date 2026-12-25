@@ -94,17 +94,21 @@ Implemented:
 - Place list, category chips, open-now client filter and map markers
 - Place details and external Google Maps directions handoff
 
-Still requires backend/provider integration:
+Backend API work is being added on feature/youmate-dating-domain:
 
-- Real user authentication and OTP delivery
-- User profiles/photos, preferences persistence and profile verification
-- Match ranking, like/pass APIs and mutual-match creation
-- Secure real-time chat, message delivery, moderation and abuse tooling
-- Persisted date plans and venue booking/confirmation workflow
-- Gift product catalogue, merchant inventory and affiliate destination URLs
-- Partner dashboard and venue payouts
-- Remote notifications, analytics and admin moderation
-- Secure live-location sharing between users
+- Phone OTP authentication and reuse of the existing medusa.users identity
+- Dating profiles, photos, interests, preferences and discovery
+- Likes, mutual matches, unmatch, block, report and REST message history/send APIs
+- Date-plan invitations, saved places, gift catalogue/click tracking and offers
+- Admin moderation APIs for reports, gifts and offers
+
+Still requires integration/release work:
+
+- Flutter Bloc/repository wiring to replace sample data with the new APIs
+- Socket.IO real-time messaging adapter; the existing socket_chat_app still uses medusa chat tables
+- Business partner onboarding, payments/settlement and confirmed table-booking provider
+- Profile media-upload handoff, dating push notifications and live-location sharing
+- Build and integration tests against a staging database after applying database/dating_schema.sql
 
 ## Project structure
 
