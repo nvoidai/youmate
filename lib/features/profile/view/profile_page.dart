@@ -7,6 +7,7 @@ import 'package:youmate/features/auth/controller/auth_event.dart';
 import 'package:youmate/features/profile/controller/profile_bloc.dart';
 import 'package:youmate/features/profile/controller/profile_event.dart';
 import 'package:youmate/features/profile/controller/profile_state.dart';
+import 'package:youmate/features/places/view/saved_places_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -58,7 +59,7 @@ class ProfilePage extends StatelessWidget {
               )),
             ]),
             const SizedBox(height: 16),
-            _menuItem(context, Icons.bookmark_border_rounded, 'Saved places', 'Your date-friendly spots', () => _notReady(context, 'Saved places')),
+            _menuItem(context, Icons.bookmark_border_rounded, 'Saved places', 'Your date-friendly spots', () => _open(context, const SavedPlacesPage())),
             _menuItem(context, Icons.card_giftcard_rounded, 'Saved gifts', 'Gifts you bookmarked', () => _notReady(context, 'Saved gifts')),
             _menuItem(context, Icons.event_available_rounded, 'Date plans', 'Upcoming and previous plans', () => _notReady(context, 'Date plans')),
             _menuItem(context, Icons.tune_rounded, 'Discovery preferences', 'Distance, age and who you see', () => _open(context, const PreferencesPage())),
